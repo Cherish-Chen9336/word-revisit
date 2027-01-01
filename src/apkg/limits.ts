@@ -10,4 +10,15 @@ export const MAX_NAMES = 2000
 export const MAX_NAME_LENGTH = 500
 /** All the text one database query may give back. */
 export const MAX_QUERY_CHARS = 2 * 1024 * 1024
+/** Notes the screen lists at once. */
+export const MAX_NOTES = 5000
+/** One note type's styling, and one side of one of its templates. */
+export const MAX_CSS_LENGTH = 100_000
+export const MAX_TEMPLATE_LENGTH = 50_000
+export const MAX_MEDIA_LIST_BYTES = 4 * 1024 * 1024
+export const MAX_MEDIA_FILES = 20_000
+/** The media of one card: how many files, each one, and all together. */
+export const MAX_CARD_MEDIA_FILES = 20
+export const MAX_MEDIA_BYTES = 10 * 1024 * 1024
+export const MAX_CARD_MEDIA_BYTES = 20 * 1024 * 1024
 export const TIME_LIMIT_MS = 60_000

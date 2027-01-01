@@ -59,7 +59,10 @@ test('a worker in the built app reads the names from a current Anki deck', async
   expect(workers).toHaveLength(1)
   expect(workers[0]).toMatch(new RegExp(`^${BASE_PATH}assets/deck\\.worker-.*\\.js$`))
   expect(messages).toHaveLength(1)
-  expect(messages[0]).toEqual({ ok: true, deck: { decks: deckNames, noteTypes: noteTypeNames } })
+  expect(messages[0]).toMatchObject({ ok: true, deck: { decks: deckNames, noteTypes: noteTypeNames } })
+  // Names, notes and their card designs; nothing else, and no media.
+  const { deck } = messages[0] as { deck: object }
+  expect(Object.keys(deck)).toEqual(['decks', 'noteTypes', 'cardTypes', 'notes'])
   expect(requests.filter((url) => /\/assets\/sqlite3-[^/]*\.wasm$/.test(url))).toHaveLength(1)
   expect(errors).toEqual([])
   expect(violations).toEqual([])

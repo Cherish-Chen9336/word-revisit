@@ -71,7 +71,9 @@ export function withDatabase<T>(sqlite3: Sqlite3Static, bytes: Uint8Array, read:
           sql,
           rowMode: 'array',
           callback: (row) => {
-            for (const value of row) if (typeof value === 'string') chars += value.length
+            for (const value of row) {
+              if (typeof value === 'string' || value instanceof Uint8Array) chars += value.length
+            }
             if (rows.length >= MAX_ROWS || chars > MAX_QUERY_CHARS) throw new DeckError('This deck is too large to read.')
             rows.push(row)
           },

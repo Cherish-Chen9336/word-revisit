@@ -1,18 +1,21 @@
 import { useEffect, useRef, useState } from 'react'
 import { startDeckRead } from '../apkg/start-read'
-import type { DeckResult } from '../apkg/types'
+import type { DeckResult, OpenedDeck } from '../apkg/types'
+import { CardView } from './CardView'
 
 export function App() {
   const chooser = useRef<HTMLInputElement>(null)
   const stopRead = useRef<() => void>(undefined)
   const [reading, setReading] = useState(false)
   const [result, setResult] = useState<DeckResult>()
+  const [chosenFile, setChosenFile] = useState<File>()
 
   useEffect(() => () => stopRead.current?.(), [])
 
   function read(file: File) {
     stopRead.current?.()
     setResult(undefined)
+    setChosenFile(file)
     setReading(true)
     stopRead.current = startDeckRead(file, (answer) => {
       setReading(false)
@@ -44,9 +47,33 @@ export function App() {
         <>
           <NameList title="Decks" names={result.deck.decks} />
           <NameList title="Note types" names={result.deck.noteTypes} />
+          <Notes file={chosenFile!} deck={result.deck} />
         </>
       )}
     </main>
+  )
+}
+
+function Notes({ file, deck }: { file: File; deck: OpenedDeck }) {
+  const [chosen, setChosen] = useState<number>()
+  const note = chosen === undefined ? undefined : deck.notes[chosen]
+  return (
+    <>
+      {note && <CardView key={note.id} file={file} type={deck.cardTypes[note.type]} note={note} />}
+      <section aria-label="Notes">
+        <h2>Notes</h2>
+        <ul className="notes">
+          {deck.notes.map((item, index) => (
+            <li key={item.id}>
+              <button type="button" aria-pressed={index === chosen} onClick={() => setChosen(index)}>
+                {/* The first field as plain text, without its tags. */}
+                {item.fields[0].replace(/<[^<>]*>/g, ' ')}
+              </button>
+            </li>
+          ))}
+        </ul>
+      </section>
+    </>
   )
 }
 

@@ -14,3 +14,30 @@ button {
   font: inherit;
   padding: 0.75rem 1.25rem;
 }
+
+/* A card is drawn inside this box and cannot paint outside it, whatever its
+   styling says. The fixed height keeps the buttons below in one place. */
+.card-clip {
+  contain: strict;
+  overflow: auto;
+  height: 50vh;
+  margin-bottom: 0.75rem;
+  border: 1px solid;
+  text-align: initial;
+}
+
+.card-clip > div {
+  height: 100%;
+}
+
+.notes {
+  list-style: none;
+  padding: 0;
+}
+
+.notes button {
+  width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

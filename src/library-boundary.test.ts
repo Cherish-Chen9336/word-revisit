@@ -102,6 +102,7 @@ describe('library boundaries', () => {
     ['ui/a.ts', "import x from '../../node_modules/fflate/esm/browser.js'"],
     ['main.tsx', "import sqlite from '@sqlite.org/sqlite-wasm/sqlite3.wasm?url'"],
     ['render/a.ts', "import { decompress } from 'fzstd'"],
+    ['ui/a.ts', "import DOMPurify from 'dompurify'"],
     ['apkg/a.ts', "export { unzipSync } from 'fflate'"],
     ['apkg/a.ts', "import { unzipSync } from 'fflate'\nexport { unzipSync }"],
     ['apkg/a.ts', "import sqlite from '@sqlite.org/sqlite-wasm'\nexport default sqlite"],
