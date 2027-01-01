@@ -162,3 +162,41 @@ for (const stop of ['Cancel', 'the time limit'] as const) {
     await expect(page.getByRole('alert')).toHaveCount(0)
   })
 }
+
+test.describe('on a phone-size screen', () => {
+  test.use({ viewport: { width: 390, height: 664 } })
+
+  test('tapping a note low in the list brings its card on screen', { tag: '@published' }, async ({ page }) => {
+    await page.goto('./')
+    await choose(page, upload(await twentyOneNotes()))
+    // Loading the preview leaves the page at the top, on the counts.
+    await expect(preview(page).getByText('21 notes', { exact: true })).toBeInViewport()
+    expect(await page.evaluate(() => window.scrollY)).toBe(0)
+    const note = section(page, 'Notes').getByRole('button', { name: 'word 12', exact: true })
+    const card = page.getByTestId('card')
+    const showAnswer = page.getByRole('button', { name: 'Show answer' })
+    const onScreen = async () => {
+      await expect(card.locator('.card')).toContainText('word 12')
+      await expect(card).toBeInViewport()
+      // One CSS pixel of room: a scroll can stop on a fraction of a pixel.
+      expect((await card.boundingBox())!.y).toBeGreaterThanOrEqual(-1)
+      await expect(showAnswer).toBeInViewport({ ratio: 1 })
+    }
+
+    await note.click()
+    await onScreen()
+    // The same note again, from further down the list. The note is brought on
+    // screen first, so that the tap itself has nothing to scroll.
+    await note.scrollIntoViewIfNeeded()
+    await expect(note).toBeInViewport({ ratio: 1 })
+    await expect(card).not.toBeInViewport()
+    await note.click()
+    await onScreen()
+
+    await expect(showAnswer).toBeEnabled()
+    const before = await showAnswer.boundingBox()
+    await showAnswer.click()
+    await expect(showAnswer).toBeDisabled()
+    expect(await showAnswer.boundingBox()).toEqual(before)
+  })
+})

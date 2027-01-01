@@ -1,6 +1,7 @@
 // What a chosen deck holds, before anything is saved. Everything from the file
 // is written as plain text (React never reads it as HTML).
-import { useState } from 'react'
+import { useRef, useState } from 'react'
+import { flushSync } from 'react-dom'
 import type { Preview as PreviewData } from '../apkg/types'
 import { CardView } from './CardView'
 
@@ -13,6 +14,14 @@ export function Preview({ file, deck }: { file: File; deck: PreviewData }) {
   const [chosen, setChosen] = useState<number>()
   const note = chosen === undefined ? undefined : deck.notes[chosen]
   const { counts, report } = deck
+  const opened = useRef<HTMLDivElement>(null)
+
+  /** The card is drawn above the list, so the page goes to it: on a phone it is off screen. */
+  function open(index: number) {
+    // Drawn at once, so that it is there to go to, even if it was already open.
+    flushSync(() => setChosen(index))
+    opened.current!.scrollIntoView()
+  }
   return (
     <section aria-label="Preview">
       <ul className="plain" aria-label="Counts">
@@ -35,7 +44,7 @@ export function Preview({ file, deck }: { file: File; deck: PreviewData }) {
           more={counts.media - deck.media.length}
         />
       )}
-      {note && <CardView key={note.id} file={file} type={deck.cardTypes[note.type]} note={note} />}
+      <div ref={opened}>{note && <CardView key={note.id} file={file} type={deck.cardTypes[note.type]} note={note} />}</div>
       <section aria-label="Notes">
         <h2>Notes</h2>
         {counts.notes > deck.notes.length && (
@@ -46,7 +55,7 @@ export function Preview({ file, deck }: { file: File; deck: PreviewData }) {
         <ul className="notes">
           {deck.notes.map((item, index) => (
             <li key={item.id}>
-              <button type="button" aria-pressed={index === chosen} onClick={() => setChosen(index)}>
+              <button type="button" aria-pressed={index === chosen} onClick={() => open(index)}>
                 {/* The first field without its tags. */}
                 {short(item.fields[0]?.replace(/<[^<>]*>/g, ' ') ?? '').trim() || `Note ${index + 1}`}
               </button>
