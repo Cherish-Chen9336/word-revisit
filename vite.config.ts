@@ -52,6 +52,10 @@ export default defineConfig({
   // The sub-folder the published site will use.
   base: '/word-revisit/',
   plugins: [react(), addContentSecurityPolicy, publishNotices],
+  // The deck reader's worker, and the SQLite engine inside it, are JavaScript modules.
+  worker: { format: 'es' },
+  // Lets "npm run dev" find the engine's own file next to its code.
+  optimizeDeps: { exclude: ['@sqlite.org/sqlite-wasm'] },
   build: {
     outDir: 'dist',
     emptyOutDir: true,

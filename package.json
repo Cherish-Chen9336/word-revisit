@@ -15,6 +15,9 @@
     "check:licenses": "node scripts/check-licenses.mjs"
   },
   "dependencies": {
+    "@sqlite.org/sqlite-wasm": "3.55.0-build1",
+    "fflate": "0.8.4",
+    "fzstd": "0.1.1",
     "react": "19.3.1",
     "react-dom": "19.3.1"
   },
