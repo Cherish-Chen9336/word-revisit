@@ -67,6 +67,11 @@ test('the reading is hidden on the question and shown on the answer', { tag: '@p
   await expect(card(page)).toHaveAttribute('lang', 'ja')
   await expect(card(page).locator('ruby, img')).toHaveCount(0)
   await expect(page.locator('audio')).toHaveCount(0)
+  // Bring the button on screen first. A window can be too short to show it (it
+  // depends on the fonts), and the tap would then scroll the page by itself. What
+  // is compared is where it is on the screen just before the tap and after it.
+  await showAnswer(page).scrollIntoViewIfNeeded()
+  await expect(showAnswer(page)).toBeInViewport({ ratio: 1 })
   const before = await showAnswer(page).boundingBox()
 
   await showAnswer(page).click()
