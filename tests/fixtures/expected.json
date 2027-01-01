@@ -1,0 +1,578 @@
+{
+  "madeWith": "anki 26.11, by tools/make-fixtures.py",
+  "files": {
+    "wr-modern.apkg": "exactly as Anki wrote it (current format)",
+    "wr-legacy.apkg": "exactly as Anki wrote it ('support older Anki versions')",
+    "wr-old.apkg": "repackaged by us from wr-legacy.apkg; not an Anki export",
+    "zeros-5mb.zst": "5242880 zero bytes compressed with zstd"
+  },
+  "notes": [
+    {
+      "id": "1798805272749",
+      "guid": "wr-en-0001",
+      "tags": [
+        "wr-adjective",
+        "wr-work"
+      ],
+      "noteType": "1798805272749",
+      "fields": [
+        "meticulous",
+        "very careful about details<br><b>adj.</b>"
+      ]
+    },
+    {
+      "id": "1798805272750",
+      "guid": "wr-en-0002",
+      "tags": [
+        "wr-verb"
+      ],
+      "noteType": "1798805272749",
+      "fields": [
+        "to postpone",
+        "to move something to a later time"
+      ]
+    },
+    {
+      "id": "1798805272751",
+      "guid": "wr-en-0003",
+      "tags": [
+        "wr-noun",
+        "wr-travel"
+      ],
+      "noteType": "1798805272749",
+      "fields": [
+        "harbour",
+        "a sheltered place for ships"
+      ]
+    },
+    {
+      "id": "1798805272752",
+      "guid": "wr-en-0004",
+      "tags": [
+        "wr-hostile"
+      ],
+      "noteType": "1798805272749",
+      "fields": [
+        "hostile test card",
+        "<img src=x onerror=\"window.__wr_pwned=1\"><script>window.__wr_pwned=1</script>"
+      ]
+    },
+    {
+      "id": "1798805272753",
+      "guid": "wr-ja-0001",
+      "tags": [],
+      "noteType": "1798805272750",
+      "fields": [
+        "食べる",
+        "食[た]べる",
+        "to eat",
+        "[sound:wr-taberu.wav]",
+        "<img src=\"wr-taberu.png\">"
+      ]
+    },
+    {
+      "id": "1798805272754",
+      "guid": "wr-ja-0002",
+      "tags": [],
+      "noteType": "1798805272750",
+      "fields": [
+        "日本語",
+        " 日本語[にほんご]",
+        "Japanese language",
+        "",
+        ""
+      ]
+    },
+    {
+      "id": "1798805272755",
+      "guid": "wr-ja-0003",
+      "tags": [],
+      "noteType": "1798805272750",
+      "fields": [
+        "私は毎朝七時に起きて、家族と一緒に朝ご飯を食べてから学校へ行きます。",
+        "私[わたし]は 毎朝[まいあさ] 七時[しちじ]に 起[お]きて、 家族[かぞく]と 一緒[いっしょ]に 朝[あさ]ご 飯[はん]を 食[た]べてから 学校[がっこう]へ 行[い]きます。",
+        "Every morning I get up at seven, eat breakfast with my family, and then go to school.",
+        "",
+        ""
+      ]
+    },
+    {
+      "id": "1798805272756",
+      "guid": "wr-cl-0001",
+      "tags": [],
+      "noteType": "1798805272751",
+      "fields": [
+        "The capital of Japan is {{c1::Tokyo}} and {{c2::Kyoto}} was the old one.",
+        ""
+      ]
+    },
+    {
+      "id": "1798805272757",
+      "guid": "wr-cl-0002",
+      "tags": [],
+      "noteType": "1798805272751",
+      "fields": [
+        "東京は{{c1::日本}}の首都です。",
+        ""
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "id": "1798805272749",
+      "note": "1798805272749",
+      "deck": "1798805272750",
+      "ord": 0,
+      "due": 1,
+      "question": {
+        "html": "meticulous",
+        "visibleText": "meticulous",
+        "furigana": [],
+        "sounds": []
+      },
+      "answer": {
+        "html": "meticulous<hr id=answer>very careful about details<br><b>adj.</b>",
+        "visibleText": "meticulous very careful about details adj.",
+        "furigana": [],
+        "sounds": []
+      }
+    },
+    {
+      "id": "1798805272750",
+      "note": "1798805272750",
+      "deck": "1798805272750",
+      "ord": 0,
+      "due": 2,
+      "question": {
+        "html": "to postpone",
+        "visibleText": "to postpone",
+        "furigana": [],
+        "sounds": []
+      },
+      "answer": {
+        "html": "to postpone<hr id=answer>to move something to a later time",
+        "visibleText": "to postpone to move something to a later time",
+        "furigana": [],
+        "sounds": []
+      }
+    },
+    {
+      "id": "1798805272751",
+      "note": "1798805272751",
+      "deck": "1798805272750",
+      "ord": 0,
+      "due": 3,
+      "question": {
+        "html": "harbour",
+        "visibleText": "harbour",
+        "furigana": [],
+        "sounds": []
+      },
+      "answer": {
+        "html": "harbour<hr id=answer>a sheltered place for ships",
+        "visibleText": "harbour a sheltered place for ships",
+        "furigana": [],
+        "sounds": []
+      }
+    },
+    {
+      "id": "1798805272752",
+      "note": "1798805272752",
+      "deck": "1798805272750",
+      "ord": 0,
+      "due": 4,
+      "question": {
+        "html": "hostile test card",
+        "visibleText": "hostile test card",
+        "furigana": [],
+        "sounds": []
+      },
+      "answer": {
+        "html": "hostile test card<hr id=answer><img src=x onerror=\"window.__wr_pwned=1\"><script>window.__wr_pwned=1</script>",
+        "visibleText": "hostile test card",
+        "furigana": [],
+        "sounds": []
+      }
+    },
+    {
+      "id": "1798805272753",
+      "note": "1798805272753",
+      "deck": "1798805272751",
+      "ord": 0,
+      "due": 5,
+      "question": {
+        "html": "<div class=\"expr\">食べる</div>",
+        "visibleText": "食べる",
+        "furigana": [],
+        "sounds": []
+      },
+      "answer": {
+        "html": "<div class=\"expr\">食べる</div><hr id=answer><div class=\"reading\"><ruby><rb>食</rb><rt>た</rt></ruby>べる</div><div>to eat</div>[anki:play:a:0]<img src=\"wr-taberu.png\">",
+        "visibleText": "食べる 食たべる to eat",
+        "furigana": [
+          [
+            "食",
+            "た"
+          ]
+        ],
+        "sounds": [
+          "wr-taberu.wav"
+        ]
+      }
+    },
+    {
+      "id": "1798805272754",
+      "note": "1798805272753",
+      "deck": "1798805272751",
+      "ord": 1,
+      "due": 5,
+      "question": {
+        "html": "to eat",
+        "visibleText": "to eat",
+        "furigana": [],
+        "sounds": []
+      },
+      "answer": {
+        "html": "to eat<hr id=answer><ruby><rb>食</rb><rt>た</rt></ruby>べる<div class=\"kana\">たべる</div>[anki:play:a:0]",
+        "visibleText": "to eat 食たべる たべる",
+        "furigana": [
+          [
+            "食",
+            "た"
+          ]
+        ],
+        "sounds": [
+          "wr-taberu.wav"
+        ]
+      }
+    },
+    {
+      "id": "1798805272755",
+      "note": "1798805272754",
+      "deck": "1798805272751",
+      "ord": 0,
+      "due": 6,
+      "question": {
+        "html": "<div class=\"expr\">日本語</div>",
+        "visibleText": "日本語",
+        "furigana": [],
+        "sounds": []
+      },
+      "answer": {
+        "html": "<div class=\"expr\">日本語</div><hr id=answer><div class=\"reading\"><ruby><rb>日本語</rb><rt>にほんご</rt></ruby></div><div>Japanese language</div>",
+        "visibleText": "日本語 日本語にほんご Japanese language",
+        "furigana": [
+          [
+            "日本語",
+            "にほんご"
+          ]
+        ],
+        "sounds": []
+      }
+    },
+    {
+      "id": "1798805272756",
+      "note": "1798805272754",
+      "deck": "1798805272751",
+      "ord": 1,
+      "due": 6,
+      "question": {
+        "html": "Japanese language",
+        "visibleText": "Japanese language",
+        "furigana": [],
+        "sounds": []
+      },
+      "answer": {
+        "html": "Japanese language<hr id=answer><ruby><rb>日本語</rb><rt>にほんご</rt></ruby><div class=\"kana\">にほんご</div>",
+        "visibleText": "Japanese language 日本語にほんご にほんご",
+        "furigana": [
+          [
+            "日本語",
+            "にほんご"
+          ]
+        ],
+        "sounds": []
+      }
+    },
+    {
+      "id": "1798805272757",
+      "note": "1798805272755",
+      "deck": "1798805272751",
+      "ord": 0,
+      "due": 7,
+      "question": {
+        "html": "<div class=\"expr\">私は毎朝七時に起きて、家族と一緒に朝ご飯を食べてから学校へ行きます。</div>",
+        "visibleText": "私は毎朝七時に起きて、家族と一緒に朝ご飯を食べてから学校へ行きます。",
+        "furigana": [],
+        "sounds": []
+      },
+      "answer": {
+        "html": "<div class=\"expr\">私は毎朝七時に起きて、家族と一緒に朝ご飯を食べてから学校へ行きます。</div><hr id=answer><div class=\"reading\"><ruby><rb>私</rb><rt>わたし</rt></ruby>は<ruby><rb>毎朝</rb><rt>まいあさ</rt></ruby><ruby><rb>七時</rb><rt>しちじ</rt></ruby>に<ruby><rb>起</rb><rt>お</rt></ruby>きて、<ruby><rb>家族</rb><rt>かぞく</rt></ruby>と<ruby><rb>一緒</rb><rt>いっしょ</rt></ruby>に<ruby><rb>朝</rb><rt>あさ</rt></ruby>ご<ruby><rb>飯</rb><rt>はん</rt></ruby>を<ruby><rb>食</rb><rt>た</rt></ruby>べてから<ruby><rb>学校</rb><rt>がっこう</rt></ruby>へ<ruby><rb>行</rb><rt>い</rt></ruby>きます。</div><div>Every morning I get up at seven, eat breakfast with my family, and then go to school.</div>",
+        "visibleText": "私は毎朝七時に起きて、家族と一緒に朝ご飯を食べてから学校へ行きます。 私わたしは毎朝まいあさ七時しちじに起おきて、家族かぞくと一緒いっしょに朝あさご飯はんを食たべてから学校がっこうへ行いきます。 Every morning I get up at seven, eat breakfast with my family, and then go to school.",
+        "furigana": [
+          [
+            "私",
+            "わたし"
+          ],
+          [
+            "毎朝",
+            "まいあさ"
+          ],
+          [
+            "七時",
+            "しちじ"
+          ],
+          [
+            "起",
+            "お"
+          ],
+          [
+            "家族",
+            "かぞく"
+          ],
+          [
+            "一緒",
+            "いっしょ"
+          ],
+          [
+            "朝",
+            "あさ"
+          ],
+          [
+            "飯",
+            "はん"
+          ],
+          [
+            "食",
+            "た"
+          ],
+          [
+            "学校",
+            "がっこう"
+          ],
+          [
+            "行",
+            "い"
+          ]
+        ],
+        "sounds": []
+      }
+    },
+    {
+      "id": "1798805272758",
+      "note": "1798805272755",
+      "deck": "1798805272751",
+      "ord": 1,
+      "due": 7,
+      "question": {
+        "html": "Every morning I get up at seven, eat breakfast with my family, and then go to school.",
+        "visibleText": "Every morning I get up at seven, eat breakfast with my family, and then go to school.",
+        "furigana": [],
+        "sounds": []
+      },
+      "answer": {
+        "html": "Every morning I get up at seven, eat breakfast with my family, and then go to school.<hr id=answer><ruby><rb>私</rb><rt>わたし</rt></ruby>は<ruby><rb>毎朝</rb><rt>まいあさ</rt></ruby><ruby><rb>七時</rb><rt>しちじ</rt></ruby>に<ruby><rb>起</rb><rt>お</rt></ruby>きて、<ruby><rb>家族</rb><rt>かぞく</rt></ruby>と<ruby><rb>一緒</rb><rt>いっしょ</rt></ruby>に<ruby><rb>朝</rb><rt>あさ</rt></ruby>ご<ruby><rb>飯</rb><rt>はん</rt></ruby>を<ruby><rb>食</rb><rt>た</rt></ruby>べてから<ruby><rb>学校</rb><rt>がっこう</rt></ruby>へ<ruby><rb>行</rb><rt>い</rt></ruby>きます。<div class=\"kana\">わたしはまいあさしちじにおきて、かぞくといっしょにあさごはんをたべてからがっこうへいきます。</div>",
+        "visibleText": "Every morning I get up at seven, eat breakfast with my family, and then go to school. 私わたしは毎朝まいあさ七時しちじに起おきて、家族かぞくと一緒いっしょに朝あさご飯はんを食たべてから学校がっこうへ行いきます。 わたしはまいあさしちじにおきて、かぞくといっしょにあさごはんをたべてからがっこうへいきます。",
+        "furigana": [
+          [
+            "私",
+            "わたし"
+          ],
+          [
+            "毎朝",
+            "まいあさ"
+          ],
+          [
+            "七時",
+            "しちじ"
+          ],
+          [
+            "起",
+            "お"
+          ],
+          [
+            "家族",
+            "かぞく"
+          ],
+          [
+            "一緒",
+            "いっしょ"
+          ],
+          [
+            "朝",
+            "あさ"
+          ],
+          [
+            "飯",
+            "はん"
+          ],
+          [
+            "食",
+            "た"
+          ],
+          [
+            "学校",
+            "がっこう"
+          ],
+          [
+            "行",
+            "い"
+          ]
+        ],
+        "sounds": []
+      }
+    },
+    {
+      "id": "1798805272759",
+      "note": "1798805272756",
+      "deck": "1798805272750",
+      "ord": 1,
+      "due": 8,
+      "question": {
+        "html": "The capital of Japan is <span class=\"cloze-inactive\" data-ordinal=\"1\">Tokyo</span> and <span class=\"cloze\" data-cloze=\"Kyoto\" data-ordinal=\"2\">[...]</span> was the old one.",
+        "visibleText": "The capital of Japan is Tokyo and [...] was the old one.",
+        "furigana": [],
+        "sounds": []
+      },
+      "answer": {
+        "html": "The capital of Japan is <span class=\"cloze-inactive\" data-ordinal=\"1\">Tokyo</span> and <span class=\"cloze\" data-ordinal=\"2\">Kyoto</span> was the old one.<div></div>",
+        "visibleText": "The capital of Japan is Tokyo and Kyoto was the old one.",
+        "furigana": [],
+        "sounds": []
+      }
+    },
+    {
+      "id": "1798805272760",
+      "note": "1798805272756",
+      "deck": "1798805272750",
+      "ord": 0,
+      "due": 8,
+      "question": {
+        "html": "The capital of Japan is <span class=\"cloze\" data-cloze=\"Tokyo\" data-ordinal=\"1\">[...]</span> and <span class=\"cloze-inactive\" data-ordinal=\"2\">Kyoto</span> was the old one.",
+        "visibleText": "The capital of Japan is [...] and Kyoto was the old one.",
+        "furigana": [],
+        "sounds": []
+      },
+      "answer": {
+        "html": "The capital of Japan is <span class=\"cloze\" data-ordinal=\"1\">Tokyo</span> and <span class=\"cloze-inactive\" data-ordinal=\"2\">Kyoto</span> was the old one.<div></div>",
+        "visibleText": "The capital of Japan is Tokyo and Kyoto was the old one.",
+        "furigana": [],
+        "sounds": []
+      }
+    },
+    {
+      "id": "1798805272761",
+      "note": "1798805272757",
+      "deck": "1798805272751",
+      "ord": 0,
+      "due": 9,
+      "question": {
+        "html": "東京は<span class=\"cloze\" data-cloze=\"日本\" data-ordinal=\"1\">[...]</span>の首都です。",
+        "visibleText": "東京は[...]の首都です。",
+        "furigana": [],
+        "sounds": []
+      },
+      "answer": {
+        "html": "東京は<span class=\"cloze\" data-ordinal=\"1\">日本</span>の首都です。<div></div>",
+        "visibleText": "東京は日本の首都です。",
+        "furigana": [],
+        "sounds": []
+      }
+    }
+  ],
+  "noteTypes": [
+    {
+      "id": "1798805272749",
+      "name": "WR Basic",
+      "isCloze": false,
+      "fields": [
+        "Front",
+        "Back"
+      ],
+      "templates": [
+        {
+          "name": "Card 1",
+          "question": "{{Front}}",
+          "answer": "{{FrontSide}}<hr id=answer>{{Back}}"
+        }
+      ],
+      "css": "@import url(\"https://example.invalid/a.css\");\n.card { font-size: 24px; }\n.card { background-image: url(\"https://example.invalid/b.png\") }\n"
+    },
+    {
+      "id": "1798805272750",
+      "name": "WR Japanese",
+      "isCloze": false,
+      "fields": [
+        "Expression",
+        "Reading",
+        "Meaning",
+        "Audio",
+        "Picture"
+      ],
+      "templates": [
+        {
+          "name": "Recognition",
+          "question": "<div class=\"expr\">{{Expression}}</div>",
+          "answer": "{{FrontSide}}<hr id=answer><div class=\"reading\">{{furigana:Reading}}</div><div>{{Meaning}}</div>{{Audio}}{{Picture}}"
+        },
+        {
+          "name": "Recall",
+          "question": "{{Meaning}}",
+          "answer": "{{FrontSide}}<hr id=answer>{{furigana:Reading}}<div class=\"kana\">{{kana:Reading}}</div>{{Audio}}"
+        }
+      ],
+      "css": ".card { font-size: 28px; background: rgb(1, 2, 3); color: white } button { display: none }"
+    },
+    {
+      "id": "1798805272751",
+      "name": "WR Cloze",
+      "isCloze": true,
+      "fields": [
+        "Text",
+        "Extra"
+      ],
+      "templates": [
+        {
+          "name": "Cloze",
+          "question": "{{cloze:Text}}",
+          "answer": "{{cloze:Text}}<div>{{Extra}}</div>"
+        }
+      ],
+      "css": ".card {\n    font-family: arial;\n    font-size: 20px;\n    line-height: 1.5;\n    text-align: center;\n    color: black;\n    background-color: white;\n}\n"
+    }
+  ],
+  "decks": [
+    {
+      "id": "1",
+      "name": "Default",
+      "directCards": 0
+    },
+    {
+      "id": "1798805272749",
+      "name": "WR Test",
+      "directCards": 0
+    },
+    {
+      "id": "1798805272750",
+      "name": "WR Test::English",
+      "directCards": 6
+    },
+    {
+      "id": "1798805272751",
+      "name": "WR Test::日本語",
+      "directCards": 7
+    }
+  ],
+  "media": [
+    {
+      "name": "wr-taberu.png",
+      "size": 146,
+      "sha256": "8d42c03a62040f0f7b9f7986b8c1af5dcc3ad394c984190183e85b470179d108"
+    },
+    {
+      "name": "wr-taberu.wav",
+      "size": 16044,
+      "sha256": "edfdbd36a8301a85c984026c4d27d31f5c86a83dce18b90cbe6c490067cb6c6d"
+    }
+  ]
+}

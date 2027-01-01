@@ -1,0 +1,22 @@
+# Never commit these (see CLAUDE.md, "Commits")
+.team/
+.claude/agents/
+.claude/settings.local.json
+local-decks/
+node_modules/
+dist/
+tools/.venv/
+test-results/
+playwright-report/
+
+__pycache__/
+
+# Decks and backups can hold personal content: ignored wherever they are put,
+# except the three made-up test decks.
+*.[Aa][Pp][Kk][Gg]
+*.[Cc][Oo][Ll][Pp][Kk][Gg]
+*.wrbackup
+*[Bb]ackup*.zip
+!tests/fixtures/wr-modern.apkg
+!tests/fixtures/wr-legacy.apkg
+!tests/fixtures/wr-old.apkg
