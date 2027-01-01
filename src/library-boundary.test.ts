@@ -31,13 +31,18 @@ const isNotAUse = (node: Node, key: string) =>
 /**
  * What is wrong with one file; path is relative to src/. A folder that owns a
  * library may only call it or construct from it. Any other mention of what it
- * imported (returning, storing or exporting it) could carry it out of the folder.
+ * imported (returning, storing or exporting it) could carry it out of the folder,
+ * and so could an object made from it that is returned or exported. (What a
+ * plain call returns is data and may be returned; exported as it is, it may not.)
  */
 function problems(path: string, code: string): string[] {
   const folder = path.split('/')[0]
   const found: string[] = []
   const imported = new Set<string>()
   const mentioned: string[] = []
+  // Names given to objects made from the library, and what is handed out.
+  const made = new Set<string>()
+  const handedOut: { node: Node; exported: boolean }[] = []
 
   const check = (source: unknown, passedOn: boolean) => {
     const specifier = (source as Node | null | undefined)?.value
@@ -54,6 +59,28 @@ function problems(path: string, code: string): string[] {
     if (!value || typeof value !== 'object') return
     const node = value as Node
     const { type, source } = node
+    if (type === 'TSImportEqualsDeclaration') {
+      const reference = node.moduleReference as Node
+      if (reference.type !== 'TSExternalModuleReference') return
+      const exported = code.slice(0, node.start as number).trimEnd().endsWith('export')
+      check(reference.expression, exported)
+      const specifier = (reference.expression as { value: string }).value
+      if (libraryOf(specifier)) imported.add((node.id as { name: string }).name)
+      return
+    }
+    if (type === 'VariableDeclarator' && (node.init as Node | null)?.type === 'NewExpression') {
+      if (imported.has(((node.init as Node).callee as Node).name as string)) made.add((node.id as Node).name as string)
+    }
+    const out = (child: unknown, exported = false) => {
+      if (child) handedOut.push({ node: child as Node, exported })
+    }
+    if (type === 'ReturnStatement') out(node.argument)
+    if (type === 'ArrowFunctionExpression' && (node.body as Node).type !== 'BlockStatement') out(node.body)
+    if (type === 'ExportDefaultDeclaration') out(node.declaration, true)
+    if (type === 'ExportNamedDeclaration') {
+      for (const item of (node.declaration as { declarations?: Node[] } | null)?.declarations ?? []) out(item.init, true)
+      for (const item of node.specifiers as { local: Node }[]) out(item.local, true)
+    }
     if (type === 'ImportDeclaration') {
       check(source, false)
       if (node.importKind === 'type' || !libraryOf((source as { value: string }).value)) return
@@ -81,6 +108,12 @@ function problems(path: string, code: string): string[] {
   if (result.errors.length > 0) return [`${path}: could not be parsed`]
   visit(result.program)
   for (const name of mentioned) if (imported.has(name)) found.push(`${path}: passes on ${name}`)
+  for (const { node, exported } of handedOut) {
+    const call = node.type === 'NewExpression' || (exported && node.type === 'CallExpression')
+    const callee = call && (node.callee as Node).name
+    if (callee && imported.has(callee as string)) found.push(`${path}: passes on what ${callee} made`)
+    if (node.type === 'Identifier' && made.has(node.name as string)) found.push(`${path}: passes on ${node.name}`)
+  }
   return found
 }
 
@@ -116,6 +149,20 @@ describe('library boundaries', () => {
     ['apkg/a.ts', "import * as zip from 'fflate'\nexport const a = () => zip"],
     ['apkg/a.ts', "export * as zip from 'fflate'"],
     ['apkg/a.ts', "export const load = () => import('fflate')"],
+    ['ui/a.ts', "import z = require('fflate')"],
+    ['ui/a.ts', "export import z = require('fflate')"],
+    ['apkg/a.ts', "export import z = require('fflate')"],
+    ['apkg/a.ts', "import z = require('fflate')\nexport = z"],
+    ['apkg/a.ts', "export type Z = number\nexport * as z from 'fzstd'"],
+    ['apkg/a.ts', "export { default } from 'dompurify'"],
+    ['apkg/a.ts', "export { default as sqlite } from '@sqlite.org/sqlite-wasm'"],
+    ['apkg/a.ts', "import { Inflate } from 'fflate'\nexport const a = new Inflate()"],
+    ['apkg/a.ts', "import { Inflate } from 'fflate'\nexport default new Inflate()"],
+    ['apkg/a.ts', "import { Inflate } from 'fflate'\nexport function a() { return new Inflate() }"],
+    ['apkg/a.ts', "import { Inflate } from 'fflate'\nexport const a = () => new Inflate()"],
+    ['apkg/a.ts', "import { Inflate } from 'fflate'\nconst i = new Inflate()\nexport { i }"],
+    ['apkg/a.ts', "import { Inflate } from 'fflate'\nexport function a() { const i = new Inflate(); return i }"],
+    ['apkg/a.ts', "import sqlite from '@sqlite.org/sqlite-wasm'\nexport const engine = sqlite()"],
   ])('catches, in %s: %s', (path, code) => {
     expect(problems(path, code)).not.toEqual([])
   })

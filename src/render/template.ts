@@ -7,8 +7,9 @@ export const MAX_SIDE_LENGTH = 200_000
 /** Filters one tag may chain, and characters all filters of one side may read. */
 const MAX_FILTERS = 5
 const MAX_FILTER_WORK = 2_000_000
-/** Sounds one side may have. */
+/** Sounds, and pictures, one side may have. */
 export const MAX_SOUNDS = 10
+export const MAX_PICTURES = 10
 
 /** A card that cannot be drawn, with a message written for the screen. */
 export class CardError extends Error {}

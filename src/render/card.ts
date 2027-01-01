@@ -3,12 +3,9 @@
 import { refusedPictures } from './pictures'
 import { cleanHtml } from './sanitize'
 import { filterStyle } from './style-filter'
-import { CardError, fillCard } from './template'
+import { CardError, fillCard, MAX_PICTURES } from './template'
 
 export { CardError }
-
-/** Pictures one side may have. */
-const MAX_PICTURES = 10
 
 export interface PreparedSide {
   body: HTMLElement

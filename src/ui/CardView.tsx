@@ -1,11 +1,11 @@
 // The first card of one note: its question, then its answer.
 import { useEffect, useRef, useState } from 'react'
 import { startMediaRead } from '../apkg/start-read'
-import type { CardType, Note } from '../apkg/types'
+import type { CardType, PreviewNote } from '../apkg/types'
 import { CardError, checkPictures, drawSide, mediaKind, mediaNames, type PreparedCard, prepareCard } from '../render/card'
 
 /** Fills and cleans the note's first card, or says why there is none to show. */
-function prepare(type: CardType, note: Note): { card?: PreparedCard; problem?: string } {
+function prepare(type: CardType, note: PreviewNote): { card?: PreparedCard; problem?: string } {
   if (note.card === undefined) return { problem: 'This note has no card.' }
   try {
     return { card: prepareCard(type, note.card, note.fields) }
@@ -41,7 +41,7 @@ function holdPlayer(player: HTMLAudioElement | null) {
 }
 
 // The parent makes a new CardView for each note, so all of this is for one card.
-export function CardView({ file, type, note }: { file: File; type: CardType; note: Note }) {
+export function CardView({ file, type, note }: { file: File; type: CardType; note: PreviewNote }) {
   const host = useRef<HTMLDivElement>(null)
   const [{ card, problem }] = useState(() => prepare(type, note))
   const [media, setMedia] = useState<Media | undefined>(() => (card && mediaNames(card).length ? undefined : NO_MEDIA))

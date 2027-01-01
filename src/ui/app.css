@@ -35,9 +35,20 @@ footer {
   font-size: 0.8rem;
 }
 
+.plain,
 .notes {
   list-style: none;
   padding: 0;
+}
+
+/* Text from a deck may be one very long word. */
+li,
+.field {
+  overflow-wrap: anywhere;
+}
+
+.field {
+  font-size: 0.8rem;
 }
 
 .notes button {

@@ -3,10 +3,12 @@ import { expect, type Page, test } from '@playwright/test'
 import { BASE_PATH } from './preview-address'
 
 const expected = JSON.parse(readFileSync('tests/fixtures/expected.json', 'utf8')) as {
-  decks: { name: string }[]
+  decks: { name: string; directCards: number }[]
   noteTypes: { name: string }[]
 }
-const deckNames = expected.decks.map((deck) => deck.name)
+// Decks with no cards are not listed.
+const decks = expected.decks.filter((deck) => deck.directCards > 0)
+const deckNames = decks.map((deck) => `${deck.name} (${deck.directCards} cards)`)
 const noteTypeNames = expected.noteTypes.map((type) => type.name)
 
 const list = (page: Page, title: string) => page.getByRole('region', { name: title }).getByRole('listitem')
@@ -59,10 +61,14 @@ test('a worker in the built app reads the names from a current Anki deck', { tag
   expect(workers).toHaveLength(1)
   expect(workers[0]).toMatch(new RegExp(`^${BASE_PATH}assets/deck\\.worker-.*\\.js$`))
   expect(messages).toHaveLength(1)
-  expect(messages[0]).toMatchObject({ ok: true, deck: { decks: deckNames, noteTypes: noteTypeNames } })
-  // Names, notes and their card designs; nothing else, and no media.
-  const { deck } = messages[0] as { deck: object }
-  expect(Object.keys(deck)).toEqual(['decks', 'noteTypes', 'cardTypes', 'notes'])
+  expect(messages[0]).toMatchObject({
+    ok: true,
+    deck: { decks: decks.map((deck) => ({ name: deck.name, cards: deck.directCards })), noteTypes: noteTypeNames },
+  })
+  // What the preview shows; the names of the media, and none of their contents.
+  const { deck } = messages[0] as { deck: { media: object[] } }
+  expect(Object.keys(deck)).toEqual(['counts', 'decks', 'noteTypes', 'cardTypes', 'notes', 'media', 'report'])
+  expect(deck.media.map((item) => Object.keys(item))).toEqual([['name', 'claimedBytes'], ['name', 'claimedBytes']])
   expect(requests.filter((url) => /\/assets\/sqlite3-[^/]*\.wasm$/.test(url))).toHaveLength(1)
   expect(errors).toEqual([])
   expect(violations).toEqual([])
