@@ -59,7 +59,7 @@ const sha256 = (page: Page, url: string) =>
     return Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, '0')).join('')
   }, url)
 
-test('the reading is hidden on the question and shown on the answer', async ({ page, context, baseURL }) => {
+test('the reading is hidden on the question and shown on the answer', { tag: '@published' }, async ({ page, context, baseURL }) => {
   const seen = await watch(page, context)
   await open(page, '食べる')
 
@@ -86,7 +86,7 @@ test('the reading is hidden on the question and shown on the answer', async ({ p
   expect(outside(seen.requests, baseURL!)).toEqual([])
 })
 
-test('the audio plays, and starts again from the beginning', async ({ page, context }) => {
+test('the audio plays, and starts again from the beginning', { tag: '@published' }, async ({ page, context }) => {
   const seen = await watch(page, context)
   await open(page, '食べる')
   await showAnswer(page).click()
@@ -138,7 +138,7 @@ const onTop = (page: Page, selector: string) =>
     return document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2) === element
   })
 
-test("the deck's hostile note does nothing", async ({ page, context, baseURL }) => {
+test("the deck's hostile note does nothing", { tag: '@published' }, async ({ page, context, baseURL }) => {
   const seen = await watch(page, context)
   await open(page, 'hostile test card')
   await showAnswer(page).click()
@@ -185,7 +185,7 @@ test('a deck built to get out of the card stays inside it', async ({ page, conte
   expect(seen.errors.filter((text) => !/base URI|base-uri/.test(text))).toEqual([])
 })
 
-test('deck styling works inside the card and changes nothing outside it', async ({ page, context }) => {
+test('deck styling works inside the card and changes nothing outside it', { tag: '@published' }, async ({ page, context }) => {
   const seen = await watch(page, context)
   const look = () =>
     page.evaluate(() => {

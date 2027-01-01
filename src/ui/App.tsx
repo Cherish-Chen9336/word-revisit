@@ -1,7 +1,12 @@
 import { useEffect, useRef, useState } from 'react'
+// Our own made-up deck, offered for trying the app; the build copies it into the site.
+import testDeck from '../../tests/fixtures/wr-modern.apkg?url'
 import { startDeckRead } from '../apkg/start-read'
 import type { DeckResult, OpenedDeck } from '../apkg/types'
 import { CardView } from './CardView'
+
+// Filled in by vite.config.ts: the package version and the commit it was built from.
+declare const APP_VERSION: string
 
 export function App() {
   const chooser = useRef<HTMLInputElement>(null)
@@ -50,6 +55,15 @@ export function App() {
           <Notes file={chosenFile!} deck={result.deck} />
         </>
       )}
+      <footer>
+        <p>
+          {/* "download" makes Safari on iPhone save the file to Files. */}
+          <a href={testDeck} download="wr-modern.apkg">
+            Download the test deck
+          </a>
+        </p>
+        <p>Version {APP_VERSION}</p>
+      </footer>
     </main>
   )
 }

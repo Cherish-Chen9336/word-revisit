@@ -30,6 +30,11 @@ button {
   height: 100%;
 }
 
+footer {
+  margin-top: 2rem;
+  font-size: 0.8rem;
+}
+
 .notes {
   list-style: none;
   padding: 0;

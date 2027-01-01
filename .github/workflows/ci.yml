@@ -1,0 +1,62 @@
+# Checks every push to main and every pull request; publishes main to GitHub Pages.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    # Ubuntu 24.04, the system Playwright's WebKit is built for: it runs directly.
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      # A fresh, throwaway computer: installing browsers here removes nobody else's.
+      - run: npx playwright install --with-deps chromium webkit
+      - run: npm test
+      - run: npm run lint
+      - run: npm run build
+      - run: npm run check:licenses
+      # Rebuilds dist and tests it, so the files published below are the tested ones.
+      - run: npm run test:e2e
+      - if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: dist
+
+  deploy:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: check
+    runs-on: ubuntu-24.04
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    concurrency:
+      group: pages
+      cancel-in-progress: false
+    steps:
+      # An older run started again later must not publish over a newer one.
+      - id: tip
+        run: |
+          tip=$(git ls-remote "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" refs/heads/main | cut -f1)
+          test -n "$tip"
+          if [ "$tip" = "$GITHUB_SHA" ]; then
+            echo "current=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "Not publishing: main is now at $tip." | tee -a "$GITHUB_STEP_SUMMARY"
+          fi
+      - id: deployment
+        if: steps.tip.outputs.current == 'true'
+        uses: actions/deploy-pages@v5

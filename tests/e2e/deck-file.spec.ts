@@ -17,7 +17,7 @@ async function chooseDeck(page: Page) {
   await (await chooser).setFiles('tests/fixtures/wr-modern.apkg')
 }
 
-test('a worker in the built app reads the names from a current Anki deck', async ({ page, context, baseURL }) => {
+test('a worker in the built app reads the names from a current Anki deck', { tag: '@published' }, async ({ page, context, baseURL }) => {
   const violations: string[] = []
   const requests: string[] = []
   const errors: string[] = []

@@ -31,3 +31,20 @@ container is removed after the run, also when the run is stopped. Podman must be
 The container runs on a podman network named `word-revisit-internal`, which has
 no way out to this computer or the internet; the first run creates it and it stays. Where WebKit starts directly, as it should on
 Ubuntu, podman is not used.
+
+## Published site
+
+GitHub runs the checks on every push to `main` and on pull requests (`.github/workflows/ci.yml`).
+Only a push to `main` that passes them is published, at
+https://cherish-chen9336.github.io/word-revisit/.
+
+To check a copy that is already being served, such as that one:
+
+    WR_URL=https://cherish-chen9336.github.io/word-revisit/ npm run test:e2e
+
+Nothing is built; only the tests marked `@published` run, in both engines.
+
+A release check also names the commit that was pushed, so that an older copy
+still being served fails:
+
+    WR_COMMIT=$(git rev-parse HEAD) WR_URL=https://cherish-chen9336.github.io/word-revisit/ npm run test:e2e

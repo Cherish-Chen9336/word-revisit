@@ -1,9 +1,26 @@
+import { execFileSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
 import react from '@vitejs/plugin-react'
 import { defineConfig, type Plugin } from 'vite'
 
 if (process.versions.node.split('.')[0] !== '24') {
   throw new Error(`Word Revisit needs Node 24, this is Node ${process.versions.node}. Run "nvm use".`)
+}
+
+// Shown on the page, so that a check on a phone can say which copy it was.
+const { version } = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8')) as {
+  version: string
+}
+function commitHash() {
+  try {
+    return execFileSync('git', ['rev-parse', '--short=7', 'HEAD'], {
+      cwd: new URL('.', import.meta.url),
+      encoding: 'utf8',
+      stdio: ['ignore', 'pipe', 'ignore'],
+    }).trim()
+  } catch {
+    return 'unknown commit'
+  }
 }
 
 // Blocks every script and network request the app did not ship.
@@ -51,6 +68,7 @@ const publishNotices: Plugin = {
 export default defineConfig({
   // The sub-folder the published site will use.
   base: '/word-revisit/',
+  define: { APP_VERSION: JSON.stringify(`${version} (${commitHash()})`) },
   plugins: [react(), addContentSecurityPolicy, publishNotices],
   // The deck reader's worker, and the SQLite engine inside it, are JavaScript modules.
   worker: { format: 'es' },
