@@ -330,7 +330,7 @@ describe('8. too big: everything else, and the total', () => {
 
   it('reports media over its own limits without opening it', async () => {
     const one = await read(modern, { mediaFileBytes: 1000 })
-    expect(one.report.willNotWork.join()).toContain('Media file too large (more than 1,000 bytes): wr-taberu.wav')
+    expect(one.report.willNotWork.join()).toContain('1 media file is too large (more than 1,000 bytes).')
     const all = await read(modern, { allMediaBytes: 16_000 })
     expect(all.report.willNotWork.join()).toContain('this deck cannot be imported')
   })
@@ -396,13 +396,13 @@ describe('12. the media list, both styles', () => {
   it.each(Object.entries(lists))('%s: skips and reports each bad name', async (name, media) => {
     const deck = await read(zipSync({ ...partsOf(name), ...entries, media }))
     expect(deck.media.map((item) => item.name)).toEqual(['good.png'])
-    const skipped = deck.report.skipped.join('\n')
-    expect(skipped).toContain('"../evil.png" left out: its name is a path')
-    expect(skipped).toContain('"a/b.png" left out: its name is a path')
-    expect(skipped).toContain('"line?break.png" left out: its name has a control character')
-    expect(skipped).toContain('same name "caf\u00e9.png"')
-    expect(skipped).toContain('longer than 255 bytes')
-    expect(deck.report.skipped).toHaveLength(5)
+    // Counted by reason; no name from the file is repeated.
+    expect(deck.report.skipped).toEqual([
+      '2 media files left out: the name is a path, or empty.',
+      '1 media file left out: the name has a control character.',
+      '1 media file left out: the name is longer than 255 bytes.',
+      '1 media file left out: another file has the same name, and neither can be told apart.',
+    ])
   })
 
   it('reads a list with gaps, and reports a listed file that is not there', async () => {
@@ -413,8 +413,8 @@ describe('12. the media list, both styles', () => {
       { name: 'wr-taberu.png', claimedBytes: 146 },
       { name: 'five.png', claimedBytes: 3 },
     ])
-    expect(deck.report.skipped).toEqual(['Media file "gone.png" is listed but is not in the file.'])
-    expect(deck.report.willNotWork).toEqual(expect.arrayContaining(['Missing from the deck: x, wr-taberu.wav']))
+    expect(deck.report.skipped).toEqual(['1 media file left out: listed, but not in the file.'])
+    expect(deck.report.willNotWork).toEqual(expect.arrayContaining(['2 pictures or sounds are missing from the deck.']))
   })
 })
 

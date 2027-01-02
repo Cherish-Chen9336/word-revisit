@@ -83,7 +83,7 @@ test('the reading is hidden on the question and shown on the answer', { tag: '@p
   expect(outside(seen.requests, baseURL!)).toEqual([])
 })
 
-test('the audio plays by itself, and again from the beginning on Replay', { tag: '@published' }, async ({ page, context }) => {
+test('the audio plays by itself, and again from the beginning on a tap', { tag: '@published' }, async ({ page, context }) => {
   await listen(page)
   const seen = await watch(page, context)
   await open(page, '食べる')
@@ -100,7 +100,7 @@ test('the audio plays by itself, and again from the beginning on Replay', { tag:
   const url = await page.evaluate(() => (window as unknown as { sounds: Sounds }).sounds.players[0].src)
   expect(await sha256(page, url)).toBe(fingerprint('wr-taberu.wav'))
 
-  await page.getByRole('button', { name: 'Replay audio' }).click()
+  await page.getByRole('button', { name: 'Play audio' }).click()
   await expect.poll(() => cardSounds(page)).toEqual([...once, ...once])
   expect((await heard(page)).filter((entry) => entry.what === 'play').at(-1)!.at).toBe(0)
 
@@ -227,8 +227,8 @@ test('a card whose media cannot be read says so and still shows its text', async
 })
 
 const UNSHOWN = [
-  ['too large', flatPng(6000, 6000), 'Picture too large to show: wr-taberu.png'],
-  ['of no known format', Buffer.from('<svg xmlns="http://www.w3.org/2000/svg"/>'), 'Picture format not recognised: wr-taberu.png'],
+  ['too large', flatPng(6000, 6000), '1 picture is too large to show.'],
+  ['of no known format', Buffer.from('<svg xmlns="http://www.w3.org/2000/svg"/>'), '1 picture is in a format that is not recognised.'],
 ] as const
 
 for (const [what, picture, note] of UNSHOWN) {

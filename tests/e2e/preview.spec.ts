@@ -34,10 +34,13 @@ test('the preview counts the deck and shows it as plain text', { tag: '@publishe
     'WR Test::English (6 cards)',
     'WR Test::日本語 (7 cards)',
   ])
-  await unfold(page, 'Media')
-  await expect(section(page, 'Media').getByRole('listitem').first()).toContainText('bytes, as claimed by the file')
+  // Neither the chosen file nor a media file is named anywhere.
+  await expect(section(page, 'Media')).toHaveCount(0)
+  await expect(preview(page)).not.toContainText(/\.apkg|\.wav|\.png|\[sound:/)
   await unfold(page, 'Notes')
-  await expect(preview(page).getByText('<img src=x onerror="window.__wr_pwned=1">')).toBeVisible()
+  // A row is the word alone: no markup, and no other field.
+  await expect(section(page, 'Notes').getByRole('listitem').filter({ hasText: '食べる' })).toHaveText('食べる')
+  await expect(preview(page)).not.toContainText('onerror')
   await expect(preview(page).locator('img, script')).toHaveCount(0)
   expect(await page.evaluate(() => '__wr_pwned' in window)).toBe(false)
   expect(await saved(page)).toEqual(NOTHING)
@@ -52,7 +55,7 @@ for (const name of ['wr-legacy.apkg', 'wr-old.apkg']) {
     await page.getByRole('button', { name: 'Show answer' }).click()
     const picture = page.getByTestId('card').locator('img')
     await expect.poll(() => picture.evaluate((image: HTMLImageElement) => image.naturalWidth)).toBeGreaterThan(0)
-    await expect(page.getByRole('button', { name: 'Replay audio' })).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Play audio' })).toBeVisible()
   })
 }
 

@@ -3,7 +3,7 @@ import sqlite3InitModule, { type Sqlite3Static } from '@sqlite.org/sqlite-wasm'
 import { readCollection } from './collection'
 import { withDatabase } from './database'
 import { count, LIMITS, type Limits, MAX_ENGINE_WORK_BYTES, memoryBudget, size } from './limits'
-import { mediaList, shown } from './media'
+import { mediaList } from './media'
 import { deckFormat, readDatabase } from './package-file'
 import { willNotWork } from './report'
 import { type DeckData, DeckError } from './types'
@@ -53,10 +53,10 @@ export async function readApkg(file: Blob, limits: Limits = LIMITS, engine?: Sql
   const claimed = new Map(media.map((item) => [item.name, item.claimedBytes]))
   const { problems, unchecked } = willNotWork(collection.noteTypes, collection.notes, collection.cards, claimed, limits)
   const large = media.filter((item) => item.claimedBytes > limits.mediaFileBytes)
-  for (const item of large.slice(0, 20)) {
-    problems.push(`Media file too large (more than ${size(limits.mediaFileBytes)}): ${shown(item.name)}`)
+  if (large.length) {
+    const those = large.length === 1 ? 'media file is' : 'media files are'
+    problems.push(`${count(large.length)} ${those} too large (more than ${size(limits.mediaFileBytes)}).`)
   }
-  if (large.length > 20) problems.push(`${count(large.length - 20)} more media files are too large.`)
   if (media.reduce((total, item) => total + item.claimedBytes, 0) > limits.allMediaBytes) {
     problems.push(`All the media together is more than ${size(limits.allMediaBytes)}: this deck cannot be imported.`)
   }

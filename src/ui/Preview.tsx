@@ -1,16 +1,16 @@
 // What a chosen deck holds, before anything is saved. Everything from the file
 // is written as plain text (React never reads it as HTML).
-import { type ReactNode, useRef, useState } from 'react'
+import { type ReactNode, useMemo, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 import type { Preview as PreviewData } from '../apkg/types'
 import { questionHasSound } from '../render/card'
+import { noteTitle } from '../render/title'
 import { CardView } from './CardView'
 import { Screen } from './pieces'
 import { unlockSounds } from './player'
 
-/** Characters of one field the preview shows. */
-const SHOWN = 300
-const short = (text: string) => (text.length > SHOWN ? `${text.slice(0, SHOWN)}...` : text)
+/** By name, numbers by their value: "2" before "10". */
+const byName = new Intl.Collator('en', { numeric: true })
 const plural = (value: number, one: string) => (value === 1 ? one : `${one}s`)
 const number = (value: number) => value.toLocaleString('en-US')
 const amount = (value: number, one: string) => `${number(value)} ${plural(value, one)}`
@@ -19,6 +19,8 @@ export function Preview({ file, deck, onBack }: { file: File; deck: PreviewData;
   const [chosen, setChosen] = useState<number>()
   const note = chosen === undefined ? undefined : deck.notes[chosen]
   const { counts, report } = deck
+  const decks = useMemo(() => [...deck.decks].sort((a, b) => byName.compare(a.name, b.name)), [deck])
+  const titles = useMemo(() => deck.notes.map((item, index) => noteTitle(item.fields[0] ?? '', index)), [deck])
   const middle = useRef<HTMLElement>(null)
   const left = useRef<{ at: number; note: HTMLButtonElement }>(undefined)
 
@@ -44,9 +46,7 @@ export function Preview({ file, deck, onBack }: { file: File; deck: PreviewData;
       <Screen title="Import preview" onBack={onBack} hidden={note !== undefined}>
         <main className="body" ref={middle}>
           <section aria-label="Preview" className="column">
-            <p className="quiet">
-              {file.name} · Nothing is saved yet.
-            </p>
+            <p className="quiet">Nothing is saved yet.</p>
             <ul className="stats" aria-label="Counts">
               {(
                 [
@@ -63,7 +63,7 @@ export function Preview({ file, deck, onBack }: { file: File; deck: PreviewData;
             <section aria-label="Decks">
               <h2>Decks</h2>
               <ul className="list">
-                {deck.decks.map(({ name, cards }, index) => (
+                {decks.map(({ name, cards }, index) => (
                   // The list never changes order, and two names may be the same.
                   <li key={index} className="row">
                     <span className="name">{name}</span> <span className="count">({amount(cards, 'card')})</span>
@@ -100,18 +100,8 @@ export function Preview({ file, deck, onBack }: { file: File; deck: PreviewData;
                   {deck.notes.map((item, index) => (
                     <li key={item.id}>
                       <button type="button" onClick={(event) => open(index, event.currentTarget)}>
-                        <span className="cut">
-                          {/* The first field without its tags. */}
-                          {short(item.fields[0]?.replace(/<[^<>]*>/g, ' ') ?? '').trim() || `Note ${index + 1}`}
-                        </span>
+                        <span className="cut">{titles[index]}</span>
                       </button>
-                      {/* The other fields exactly as stored. */}
-                      {item.fields.slice(1).map((field, at) => (
-                        // The fields of a note never change order, and two may be the same.
-                        <div key={at} className="field">
-                          {short(field)}
-                        </div>
-                      ))}
                     </li>
                   ))}
                 </ul>
@@ -119,20 +109,8 @@ export function Preview({ file, deck, onBack }: { file: File; deck: PreviewData;
               <Fold label="Note types" count={number(deck.noteTypes.length)}>
                 <Texts items={deck.noteTypes} />
               </Fold>
-              {deck.media.length > 0 && (
-                <Fold label="Media" count={number(counts.media)}>
-                  <Texts
-                    items={deck.media.map(
-                      ({ name, claimedBytes }) => `${name}: ${number(claimedBytes)} bytes, as claimed by the file`,
-                    )}
-                  />
-                  {counts.media > deck.media.length && (
-                    <p className="quiet">...and {number(counts.media - deck.media.length)} more.</p>
-                  )}
-                </Fold>
-              )}
               {report.skipped.length > 0 && (
-                <Fold label="Left out" count={number(report.totals.skipped)}>
+                <Fold label="Left out">
                   <Texts items={report.skipped} />
                 </Fold>
               )}
@@ -187,6 +165,7 @@ function Fold({ label, title = label, count, children }: FoldProps) {
 interface FoldProps {
   label: string
   title?: string
-  count: string
+  /** Left out where each line inside counts for itself. */
+  count?: string
   children: ReactNode
 }

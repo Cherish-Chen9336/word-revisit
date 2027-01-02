@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react'
 import { startMediaRead } from '../apkg/start-read'
 import type { CardType, PreviewNote } from '../apkg/types'
 import { CardError, checkPictures, drawSide, mediaKind, mediaNames, type PreparedCard, prepareCard } from '../render/card'
+import type { SoundButtons } from '../render/sound-button'
 import { Message } from './pieces'
 import { playSounds, stopSounds, unlockSounds } from './player'
 
@@ -39,6 +40,8 @@ export function CardView({ file, type, note }: { file: File; type: CardType; not
   const [issuesOpen, setIssuesOpen] = useState(false)
   const scroller = useRef<HTMLDivElement>(null)
   const issuesButton = useRef<HTMLButtonElement>(null)
+  /** The speaker buttons inside the card as it is drawn now. */
+  const buttons = useRef<SoundButtons>(undefined)
 
   useEffect(() => {
     const names = card ? mediaNames(card) : []
@@ -52,7 +55,9 @@ export function CardView({ file, type, note }: { file: File; type: CardType; not
         if (refused.has(name)) continue
         urls.set(name, URL.createObjectURL(new Blob([bytes], { type: mediaKind(name) })))
       }
-      setMedia({ urls, notes: [...result.missing.map((name) => `Missing from the deck: ${name}`), ...notes] })
+      const lost = result.missing.length
+      if (lost) notes.unshift(`${lost} ${lost === 1 ? 'picture or sound is' : 'pictures or sounds are'} missing from the deck.`)
+      setMedia({ urls, notes })
     })
     return () => {
       stop()
@@ -63,31 +68,42 @@ export function CardView({ file, type, note }: { file: File; type: CardType; not
   const side = card && (answered ? card.answer : card.question)
 
   useEffect(() => {
-    if (card && side && media) drawSide(host.current!, card, side, media.urls)
+    if (!card || !side || !media) return
+    /** Called straight from the tap: an iPhone only lets a tap start a sound. */
+    function replay(name: string) {
+      // A new try: what was said about the last one goes.
+      setClosed(true)
+      setPlayProblem(undefined)
+      // From the beginning, wherever it had got to.
+      playSounds(
+        [media!.urls.get(name)!],
+        (error) => {
+          console.error(error)
+          setPlayProblem('This sound could not be played.')
+        },
+        (index) => buttons.current?.playing(index === undefined ? undefined : name),
+      )
+    }
+    const drawn = drawSide(host.current!, card, side, media.urls, replay)
+    buttons.current = drawn
+    return drawn.release
   }, [card, side, media])
 
   // The side's sounds start by themselves, when its card and their files are there.
   useEffect(() => {
     if (!card || !media) return
     const names = answered ? card.answerAutoplay : card.question.sounds
-    const urls = names.flatMap((name) => media.urls.get(name) ?? [])
-    // Refused or unreadable, nothing is said: the Replay button is there, and says why.
-    playSounds(urls, (error) => console.warn(error))
+    const found = names.filter((name) => media.urls.has(name))
+    // Refused or unreadable, nothing is said: the speaker button is there, and says why.
+    playSounds(
+      found.map((name) => media.urls.get(name)!),
+      (error) => console.warn(error),
+      (index) => buttons.current?.playing(index === undefined ? undefined : found[index]),
+    )
   }, [card, media, answered])
 
   // Nothing goes on playing once the card is left.
   useEffect(() => stopSounds, [])
-
-  /** Called straight from the tap: an iPhone only lets a tap start a sound. */
-  function replay(name: string) {
-    // A new try: what was said about the last one goes.
-    closeProblem()
-    // From the beginning, wherever it had got to.
-    playSounds([media!.urls.get(name)!], (error) => {
-      console.error(error)
-      setPlayProblem('This sound could not be played.')
-    })
-  }
 
   function closeProblem() {
     setClosed(true)
@@ -108,7 +124,6 @@ export function CardView({ file, type, note }: { file: File; type: CardType; not
     issuesButton.current!.focus({ preventScroll: true })
   }
 
-  const sounds = side?.sounds.filter((name) => media?.urls.has(name)) ?? []
   // Why there is no card stays on screen: closed, it would leave an empty card.
   const alert = problem ?? playProblem ?? (closed ? undefined : media?.problem)
   const notes = [...(card?.notes ?? []), ...(media?.notes ?? [])]
@@ -171,7 +186,7 @@ export function CardView({ file, type, note }: { file: File; type: CardType; not
           </div>
         )}
       </div>
-      {/* The row is there with or without sounds, so that the card's size does not change. */}
+      {/* The row is there with or without issues, so that the card's size does not change. */}
       <div className="tools">
         {notes.length > 0 && (
           <button
@@ -184,14 +199,6 @@ export function CardView({ file, type, note }: { file: File; type: CardType; not
             {notes.length === 1 ? '1 issue' : `${notes.length} issues`}
           </button>
         )}
-        {sounds.map((name, index) => (
-          <button key={name} type="button" className="tool" onClick={() => replay(name)}>
-            <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true">
-              <path className="solid" d="M7 4v16l13-8z" />
-            </svg>
-            {sounds.length > 1 ? `Replay audio ${index + 1}` : 'Replay audio'}
-          </button>
-        ))}
       </div>
       <div className="actions">
         <button

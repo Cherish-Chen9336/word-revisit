@@ -3,6 +3,7 @@
 import { refusedPictures } from './pictures'
 import { dressPlainSide, hasHeadline, PLAIN_CSS } from './plain-card'
 import { cleanHtml } from './sanitize'
+import { newMarks, placeSounds, soundButtons } from './sound-button'
 import { isStartingStyle } from './starting-style'
 import { filterStyle } from './style-filter'
 import { CardError, fillCard, MAX_PICTURES } from './template'
@@ -43,11 +44,14 @@ export function prepareCard(
   position: number,
   values: string[],
 ): PreparedCard {
-  const filled = fillCard(type.templates[position], type.fields, values)
+  const marks = newMarks()
+  const filled = fillCard(type.templates[position], type.fields, values, marks.mark)
   const notes = filled.unsupported.map((what) => `Not supported yet: ${what}.`)
   let elsewhere = false
   const prepare = (side: { html: string; sounds: string[] }): PreparedSide => {
     const body = cleanHtml(side.html)
+    // Before anything else reads the attributes: a marker may have landed in one.
+    placeSounds(body, marks)
     const pictures = [...body.querySelectorAll('img')].map((image) => {
       const name = mediaName(image.getAttribute('src'))
       // Nothing keeps its address: "drawSide" gives it the copy from the deck.
@@ -148,8 +152,17 @@ function styleSheet(text: string) {
   return sheet
 }
 
-/** Puts one side on screen inside the host element, replacing what was there. */
-export function drawSide(host: HTMLElement, card: PreparedCard, side: PreparedSide, urls: Map<string, string>) {
+/**
+ * Puts one side on screen inside the host element, replacing what was there, with
+ * a button for each sound that has a file.
+ */
+export function drawSide(
+  host: HTMLElement,
+  card: PreparedCard,
+  side: PreparedSide,
+  urls: Map<string, string>,
+  play: (name: string) => void,
+) {
   const root = host.shadowRoot ?? host.attachShadow({ mode: 'open' })
   base ??= styleSheet(BASE_CSS)
   plain ??= styleSheet(PLAIN_CSS)
@@ -168,4 +181,5 @@ export function drawSide(host: HTMLElement, card: PreparedCard, side: PreparedSi
   if (card.plain) dressPlainSide(body, side === card.answer, card.headline)
   wrapper.append(...body.childNodes)
   root.replaceChildren(wrapper)
+  return soundButtons(host, side.sounds, urls, play)
 }

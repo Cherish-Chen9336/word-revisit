@@ -105,6 +105,6 @@ describe('the size of a picture', () => {
     const files = ['a', 'b', 'c', 'sound'].map((name) => ({ name, bytes: half }))
     const { refused, notes } = refusedPictures(new Set(['a', 'b', 'c']), files)
     expect([...refused]).toEqual(['c'])
-    expect(notes).toEqual(['Picture too large to show: c'])
+    expect(notes).toEqual(['1 picture is too large to show.'])
   })
 })

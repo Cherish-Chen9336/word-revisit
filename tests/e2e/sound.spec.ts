@@ -21,8 +21,9 @@ async function open(page: Page, file: Uint8Array) {
   await openNote(page)
 }
 
-const replay = (page: Page, number?: number) =>
-  page.getByRole('button', { name: number ? `Replay audio ${number}` : 'Replay audio', exact: true })
+/** The speaker button inside the card. */
+const speaker = (page: Page, number?: number) =>
+  page.getByRole('button', { name: number ? `Play audio ${number}` : 'Play audio', exact: true })
 
 /** Holds back the request for the card's media until the test lets it go. */
 const holdMedia = (page: Page) =>
@@ -65,7 +66,7 @@ test("on an iPhone's terms, sounds that arrive late play by themselves, in turn"
   // The answer adds one; the question's two, brought along by {{FrontSide}}, stay quiet.
   await showAnswer(page).click()
   await expect.poll(() => cardSounds(page)).toEqual([...both(first), ...both(second), ...both(answer)])
-  await expect(replay(page, 3)).toBeVisible()
+  await expect(speaker(page, 3)).toBeVisible()
   const log = await heard(page)
   expect(log.filter((entry) => entry.what === 'refused')).toEqual([])
   expect(new Set(log.map((entry) => entry.player))).toEqual(new Set([0]))
@@ -85,30 +86,30 @@ test('an answer with no sound of its own stops the question and stays silent', a
   expect(await cardSounds(page, 'playing')).toEqual([`playing ${long}`])
 })
 
-test('a Replay tap stops what is playing and what was waiting', async ({ page }) => {
+test('a tap on a speaker stops what is playing and what was waiting', async ({ page }) => {
   await listen(page, 'iphone')
   await page.goto('./')
   await open(page, await twoAndOne(LONG))
   await expect.poll(() => cardSounds(page, 'playing')).toEqual([`playing ${long}`])
-  await replay(page, 2).click()
+  await speaker(page, 2).click()
   await expect.poll(() => cardSounds(page)).toEqual([`playing ${long}`, ...both(second)])
   await page.waitForTimeout(800)
   expect(await cardSounds(page)).toEqual([`playing ${long}`, ...both(second)])
 
   // Again, from the beginning.
-  await replay(page, 2).click()
+  await speaker(page, 2).click()
   await expect.poll(() => cardSounds(page, 'ended')).toEqual([`ended ${second}`, `ended ${second}`])
   expect((await heard(page)).filter((entry) => entry.what === 'play').at(-1)!.at).toBe(0)
 })
 
-test('where nothing may play by itself, nothing is said and Replay works', async ({ page }) => {
+test('where nothing may play by itself, nothing is said and the speaker works', async ({ page }) => {
   await listen(page, 'taps only')
   await page.goto('./')
   await open(page, await twoAndOne())
   await expect.poll(() => cardSounds(page, 'refused')).toEqual([`refused ${first}`])
-  await expect(replay(page, 1)).toBeVisible()
+  await expect(speaker(page, 1)).toBeVisible()
   await expect(page.getByRole('alert')).toHaveCount(0)
-  await replay(page, 1).click()
+  await speaker(page, 1).click()
   await expect.poll(() => cardSounds(page)).toEqual(both(first))
   await expect(page.getByRole('alert')).toHaveCount(0)
 })
@@ -124,7 +125,7 @@ test('a sound that cannot be played is passed over, and says so only when tapped
   page.on('console', (message) => {
     if (message.type() === 'error') reports.push(message.text())
   })
-  await replay(page, 1).click()
+  await speaker(page, 1).click()
   await expect(page.getByRole('alert')).toHaveText('This sound could not be played.')
   // The browser says it twice, by an event and by refusing play(): the app, once.
   await page.waitForTimeout(500)
@@ -143,7 +144,7 @@ test('a card whose only sound is on the answer leaves the player alone until the
   await listen(page, 'iphone')
   await page.goto('./')
   await open(page, await cardDeck({ back: 'meaning[sound:answer.wav]', sounds: [ANSWER] }))
-  await expect(replay(page)).toHaveCount(0)
+  await expect(speaker(page)).toHaveCount(0)
   await expect(showAnswer(page)).toBeEnabled()
   expect(await heard(page)).toEqual([])
   await showAnswer(page).click()
@@ -163,7 +164,7 @@ test('a sound that fails after starting is passed over, and says so only when ta
   await expect.poll(() => cardSounds(page, 'playing')).toEqual([`playing ${long}`, `playing ${second}`])
   await expect(page.getByRole('alert')).toHaveCount(0)
 
-  await replay(page, 1).click()
+  await speaker(page, 1).click()
   await expect.poll(() => cardSounds(page, 'playing')).toEqual([`playing ${long}`, `playing ${second}`, `playing ${long}`])
   await fail()
   await expect(page.getByRole('alert')).toHaveText('This sound could not be played.')

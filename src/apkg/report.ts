@@ -16,7 +16,7 @@ const PICTURE = /<img\b[^<>]*?[\s/"']src\s*=\s*(?:"([^"<>]*)"|'([^'<>]*)'|([^\s"
 const SOUND = /\[sound:([^[\]]+)\]/g
 const SHOWN_PICTURES = /\.(png|jpe?g|gif|webp)$/i
 const PICTURE_TAG = /<img[\s/>]/gi
-/** Names listed in one message. */
+/** Feature and styling messages listed. */
 const LISTED = 20
 /** Names remembered for one message. */
 const REMEMBERED = 1000
@@ -24,9 +24,10 @@ const REMEMBERED = 1000
 const ENTITIES: Record<string, string> = { amp: '&', lt: '<', gt: '>', quot: '"', '#39': "'" }
 const decode = (value: string) => value.replace(/&(amp|lt|gt|quot|#39);/g, (_, entity: string) => ENTITIES[entity])
 
-function names(all: Set<string>): string {
-  const first = [...all].slice(0, LISTED).map(shown).join(', ')
-  return all.size > LISTED ? `${first} (and ${count(all.size - LISTED)} more)` : first
+/** How many different files, without their names: those are long and say little. */
+function files(all: Set<string>, one: string, many: string): string {
+  const over = all.size >= REMEMBERED ? 'At least ' : ''
+  return `${over}${count(all.size)} ${all.size === 1 ? one : many}.`
 }
 
 export function willNotWork(
@@ -161,7 +162,7 @@ export function willNotWork(
   found.push(...[...styling].slice(0, LISTED))
   if (styleFiles) found.push('Pictures and fonts named in the deck styling are left out.')
   if (maths) found.push('Maths formulas are not drawn; their text is shown.')
-  if (pictures.size) found.push(`Pictures in a format that is not shown: ${names(pictures)}`)
-  if (missing.size) found.push(`Missing from the deck: ${names(missing)}`)
+  if (pictures.size) found.push(files(pictures, 'picture is in a format that is not shown', 'pictures are in a format that is not shown'))
+  if (missing.size) found.push(files(missing, 'picture or sound is missing from the deck', 'pictures or sounds are missing from the deck'))
   return { problems: found, unchecked }
 }

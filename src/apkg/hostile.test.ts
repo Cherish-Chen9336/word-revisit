@@ -167,7 +167,7 @@ describe('patterns that must stay linear', () => {
     )
     const start = performance.now()
     expect((await read(list)).report.skipped.join()).toContain('longer than 255 bytes')
-    expect((await read(field)).report.willNotWork.join()).toContain('Missing from the deck')
+    expect((await read(field)).report.willNotWork.join()).toContain('missing from the deck')
     await expect(readMedia(fixture('wr-modern.apkg'), [marks])).resolves.toMatchObject({ files: [] })
     noTimeToWaste(start)
   }, 60_000)
@@ -199,7 +199,7 @@ describe('what "will not work" takes from the notes themselves', () => {
 
   it('finds a missing picture put together by a template', async () => {
     const { willNotWork } = await report('<img src="{{Back}}.png">', 'gone')
-    expect(willNotWork).toContain('Missing from the deck: gone.png')
+    expect(willNotWork).toContain('1 picture or sound is missing from the deck.')
   })
 
   it.each([

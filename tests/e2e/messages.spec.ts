@@ -1,7 +1,7 @@
 // Messages and focus: nothing said about a card may stay on top of its text, and
 // the keyboard is never left nowhere.
 import { expect, type Locator, type Page, test } from '@playwright/test'
-import { cardDeck, mediaListOf, modernDeck } from '../helpers/make-deck'
+import { cardDeck, mediaListOf, modernDeck, twentyOneNotes } from '../helpers/make-deck'
 import { back, card, choose, frame, openNote, section, showAnswer, unfold } from './app'
 import { cardSounds, listen } from './sounds'
 
@@ -13,7 +13,7 @@ const manyIssues = `{{Front}}${Array.from({ length: 12 }, (_, index) => `{{no${i
 
 const alert = (page: Page) => page.getByRole('alert')
 const close = (page: Page) => page.getByRole('button', { name: 'Close' })
-const replay = (page: Page) => page.getByRole('button', { name: 'Replay audio' })
+const speaker = (page: Page) => page.getByRole('button', { name: 'Play audio' })
 
 /**
  * Whether the start of the card's text is all inside the frame, and each of its
@@ -46,14 +46,14 @@ async function apart(one: Locator, two: Locator) {
   return a.y + a.height <= b.y || b.y + b.height <= a.y
 }
 
-/** The first tapped Replay is refused, as a browser may do. */
+/** The first tap on a speaker is refused, as a browser may do. */
 const refuseSound = (page: Page) =>
   page.addInitScript(() => {
     const real = HTMLMediaElement.prototype.play
     let refused = false
     HTMLMediaElement.prototype.play = function () {
       // Not the card's own automatic play, nor the unlocking of the player.
-      const tapped = (window.event?.target as Element | null | undefined)?.closest?.('.tools')
+      const tapped = (window.event?.target as Element | null | undefined)?.closest?.('.card-clip')
       if (refused || !tapped) return real.call(this)
       refused = true
       return Promise.reject(new DOMException('no', 'NotSupportedError'))
@@ -69,7 +69,7 @@ for (const [what, front] of [
     await refuseSound(page)
     await page.goto('./')
     // The second field is empty: an unsupported filter still shows its field's text.
-    const made = { css: starting, question: manyIssues, front: `${front}[sound:one.wav]`, back: '', sounds: ['one.wav'] }
+    const made = { css: starting, question: manyIssues, front: `[sound:one.wav]${front}`, back: '', sounds: ['one.wav'] }
     await choose(page, await cardDeck(made))
     await openNote(page)
     if (what === 'a word') await expect(card(page)).toHaveText('word')
@@ -78,7 +78,7 @@ for (const [what, front] of [
     expect(await apart(issues, frame(page))).toBe(true)
     expect(await firstLineClear(page)).toBe(true)
 
-    await replay(page).click()
+    await speaker(page).click()
     await expect(alert(page)).toHaveText('This sound could not be played.')
     expect(await apart(alert(page), frame(page))).toBe(true)
     expect(await firstLineClear(page)).toBe(true)
@@ -98,7 +98,7 @@ for (const [what, front] of [
   })
 }
 
-test('an error message can be closed, and goes on the next replay tap', async ({ page }) => {
+test('an error message can be closed, and goes on the next speaker tap', async ({ page }) => {
   await listen(page)
   await refuseSound(page)
   await page.goto('./')
@@ -107,7 +107,7 @@ test('an error message can be closed, and goes on the next replay tap', async ({
   await showAnswer(page).click()
   const height = (await frame(page).boundingBox())!.height
 
-  await replay(page).click()
+  await speaker(page).click()
   await expect(alert(page)).toBeVisible()
   await close(page).click()
   await expect(alert(page)).toHaveCount(0)
@@ -118,10 +118,10 @@ test('an error message can be closed, and goes on the next replay tap', async ({
   await choose(page, DECK)
   await openNote(page, '食べる')
   await showAnswer(page).click()
-  await replay(page).click()
+  await speaker(page).click()
   await expect(alert(page)).toBeVisible()
   const before = (await cardSounds(page, 'playing')).length
-  await replay(page).click()
+  await speaker(page).click()
   await expect(alert(page)).toHaveCount(0)
   await expect.poll(async () => (await cardSounds(page, 'playing')).length).toBeGreaterThan(before)
 })
@@ -179,8 +179,8 @@ test('a file chosen while another is still being read is not lost', async ({ pag
   const second = await chooser
   await page.evaluate(() => (window as unknown as { gate: BroadcastChannel }).gate.postMessage('go'))
   await expect(section(page, 'Preview')).toBeVisible()
-  await second.setFiles('tests/fixtures/wr-old.apkg')
-  await expect(section(page, 'Preview')).toContainText('wr-old.apkg')
+  await second.setFiles({ name: 'second.apkg', mimeType: 'application/octet-stream', buffer: Buffer.from(await twentyOneNotes()) })
+  await expect(section(page, 'Preview').getByText('21 notes', { exact: true })).toBeVisible()
 })
 
 test('after Cancel, and after Back from the preview, the focus is on "Import deck"', async ({ page }) => {
@@ -241,14 +241,13 @@ test('a long first field shows on more than one line, and no more than three', a
   expect(Math.round(lines)).toBe(3)
 })
 
-test('the count of what was left out includes what the list only counts', async ({ page }) => {
+test('what was left out is counted, not named', async ({ page }) => {
   const names = Array.from({ length: 130 }, (_, index) => `folder/${index}.png`)
   await page.goto('./')
   await choose(page, await modernDeck(() => {}, { media: mediaListOf(names) }))
   const leftOut = section(page, 'Left out')
-  await expect(leftOut.locator('summary')).toHaveText('Left out130')
   await unfold(page, 'Left out')
-  await expect(leftOut.getByRole('listitem').last()).toHaveText('...and 30 more.')
+  await expect(leftOut.getByRole('listitem')).toHaveText(['130 media files left out: the name is a path, or empty.'])
 })
 
 test('the list of issues closes when the keyboard moves back to the card', async ({ page }) => {

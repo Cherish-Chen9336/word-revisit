@@ -51,6 +51,11 @@ export function fillCard(
   template: { question: string; answer: string },
   fieldNames: string[],
   values: string[],
+  /**
+   * What stands where a sound's marker was, the first time a side asks for it:
+   * "index" is its place in that side's list of sounds. Nothing by default.
+   */
+  mark: (index: number) => string = () => '',
 ): Filled {
   const fields = new Map(fieldNames.map((name, index) => [name, values[index] ?? '']))
   const unsupported = new Set<string>()
@@ -116,11 +121,12 @@ export function fillCard(
     const own = new Set<string>()
     let next = 0
     const html = filled.replace(SOUND, (marker, name: string, at: number) => {
+      const first = !sounds.has(name)
       sounds.add(name)
       while (next < brought.length && brought[next][1] <= at) next++
       const part = brought[next]
       if (!part || at < part[0] || at + marker.length > part[1]) own.add(name)
-      return ''
+      return first ? mark(sounds.size - 1) : ''
     })
     if (sounds.size > MAX_SOUNDS) throw new CardError('This card has too many sounds to show.')
     return { html, sounds: [...sounds], own: [...own] }

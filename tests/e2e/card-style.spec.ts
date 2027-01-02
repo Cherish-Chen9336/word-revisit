@@ -230,7 +230,7 @@ test('a plain card built like an everyday English deck', async ({ page }) => {
   await expectThinLines(page, 2)
   for (const number of [1, 2]) {
     const before = (await cardSounds(page, 'playing')).length
-    await page.getByRole('button', { name: `Replay audio ${number}` }).click()
+    await page.getByRole('button', { name: `Play audio ${number}` }).click()
     await expect.poll(async () => (await cardSounds(page, 'playing')).length).toBeGreaterThan(before)
   }
 })
@@ -286,7 +286,7 @@ test('a size the card names for the question wins over the headline', async ({ p
 test('a plain cloze card, with no answer line, keeps one size', async ({ page }) => {
   await page.goto('./')
   await choose(page, 'tests/fixtures/wr-modern.apkg')
-  await openNote(page, '東京は{{c1::日本}}の首都です。')
+  await openNote(page, '東京は日本の首都です。')
   await expect(card(page).locator('[data-wr-headline]')).toHaveCount(0)
   expect(await sizes(page)).toEqual(['20px', '20px'])
 })
@@ -297,11 +297,16 @@ test('the app style changes only what is drawn, never the note', async ({ page }
   await choose(page, await cardDeck({ css: STARTING, front, back: '<font face="Arial">meaning</font>' }))
   await unfold(page, 'Notes')
   const list = section(page, 'Notes').getByRole('listitem').first()
-  const before = await list.textContent()
-  expect(before).toContain('<font face="Arial">meaning</font>')
-  await openNote(page)
-  await reveal(page)
-  await back(page).click()
-  expect(await list.textContent()).toBe(before)
+  await expect(list).toHaveText('word')
+  // Drawn a second time from the same note, it comes out the same.
+  const drawn: string[] = []
+  for (let time = 0; time < 2; time++) {
+    await openNote(page)
+    await reveal(page)
+    await expect(card(page)).toContainText('meaning')
+    drawn.push(await page.getByTestId('card').evaluate((host) => host.shadowRoot!.innerHTML))
+    await back(page).click()
+  }
+  expect(drawn[1]).toBe(drawn[0])
   await expect(section(page, 'Preview')).not.toContainText('Some of the deck styling was left out')
 })

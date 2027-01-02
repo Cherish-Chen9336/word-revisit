@@ -87,8 +87,7 @@ h2 {
 
 /* Text from a deck or a file name may be one very long word. */
 p,
-li,
-.field {
+li {
   overflow-wrap: anywhere;
 }
 
@@ -464,7 +463,7 @@ details[open] > summary::after {
 .notes li {
   /* The button covers its whole row. */
   position: relative;
-  padding: 4px 14px 8px;
+  padding: 4px 14px;
 }
 
 .notes button {
@@ -495,11 +494,6 @@ details[open] > summary::after {
   inset: 0;
 }
 
-.field {
-  color: var(--muted);
-  font-size: 0.8125rem;
-}
-
 /* Study: the card takes whatever height the other rows leave. */
 .study,
 .card-screen {
@@ -523,6 +517,7 @@ details[open] > summary::after {
 /* The app's frame. A card is drawn inside it and cannot paint outside it,
    whatever its styling says. */
 .card-clip {
+  position: relative;
   contain: strict;
   overflow: auto;
   flex: 1 1 0;
@@ -539,6 +534,11 @@ details[open] > summary::after {
   all: initial;
   display: block;
   height: 100%;
+  /* One closed stack: whatever the card puts on top of what stays under the
+     speakers, which are the app's and come after it. */
+  position: relative;
+  z-index: 0;
+  isolation: isolate;
   direction: ltr;
   unicode-bidi: isolate;
   color: var(--paper-text);
@@ -546,6 +546,82 @@ details[open] > summary::after {
   font-size: 20px;
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
+}
+
+/* The speaker buttons: the app's own, over or above the card, never inside it.
+   In this list they stand in a row above the card, which wraps. */
+.speakers {
+  display: flex;
+  flex-wrap: wrap;
+  padding: 0 6px;
+}
+
+.speakers > .speaker {
+  position: relative;
+  z-index: 1;
+  margin: 4px 2px;
+}
+
+/* Taken out of the row and drawn over its place in the card. */
+.speakers > .speaker.over {
+  position: absolute;
+  margin: 0;
+}
+
+/* The card is white paper in light and in dark, and so are these. */
+.speaker {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: var(--tap);
+  height: var(--tap);
+  padding: 0;
+  border: 1px solid #c5ccda;
+  border-radius: 50%;
+  background: var(--paper);
+  color: #2f55d4;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.speaker:focus-visible {
+  outline: 3px solid #e08a00;
+  outline-offset: -3px;
+}
+
+.speaker[data-playing] {
+  border-color: #2f55d4;
+  background: #2f55d4;
+  color: var(--paper);
+}
+
+.speaker svg {
+  width: 24px;
+  height: 24px;
+  fill: currentcolor;
+}
+
+.speaker .wave {
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+.speaker[data-playing] .wave {
+  animation: wave 0.9s ease-in-out infinite alternate;
+}
+
+@keyframes wave {
+  to {
+    opacity: 0.25;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .speaker[data-playing] .wave {
+    animation: none;
+  }
 }
 
 /* A message above the card: bounded, so that the card keeps most of the room. */
@@ -584,7 +660,7 @@ details[open] > summary::after {
   text-align: left;
 }
 
-/* One line of fixed height; many sounds scroll sideways inside it. */
+/* One line of fixed height. */
 .tools {
   display: flex;
   flex: none;

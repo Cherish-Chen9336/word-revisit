@@ -47,7 +47,6 @@ test('long names do not widen the page or hide what is beside them', async ({ pa
   await page.goto('./')
   await choose(page, await cardDeck({ deckName: long, front: long, back: long }), `${'f'.repeat(75)}.apkg`)
   await unfold(page, 'Notes')
-  await unfold(page, 'Media')
   const row = section(page, 'Decks').getByRole('listitem').first()
   for (const size of SIZES) {
     await page.setViewportSize(size)
@@ -205,23 +204,24 @@ async function expectStill(page: Page, change: () => Promise<void>) {
   expect(await places(page)).toEqual(before)
 }
 
-test('six sounds share one row, and each can be reached', async ({ page }) => {
+test('six sounds each have their own speaker in the card, of full size', async ({ page }) => {
   await page.setViewportSize(SMALL)
   const sounds = [1, 2, 3, 4, 5, 6].map((number) => `tone-${number}.wav`)
   await listen(page)
   await page.goto('./')
-  await choose(page, await cardDeck({ back: sounds.map((name) => `[sound:${name}]`).join(''), sounds }))
+  await choose(page, await cardDeck({ back: sounds.map((name) => `word [sound:${name}]<br>`).join(''), sounds }))
   await openNote(page)
+  const speakers = page.getByRole('button', { name: /^Play audio/ })
   await expectNothingMoves(page, async () => {
     await reveal(page)()
-    await expect(page.getByRole('button', { name: /^Replay audio/ })).toHaveCount(6)
+    await expect(speakers).toHaveCount(6)
   })
   for (let number = 1; number <= 6; number++) {
-    const button = page.getByRole('button', { name: `Replay audio ${number}` })
+    const button = page.getByRole('button', { name: `Play audio ${number}` })
     const before = (await cardSounds(page, 'playing')).length
     await button.click()
-    // A hair under the whole: a sideways scroll can stop on a fraction of a pixel.
-    await expect(button).toBeInViewport({ ratio: 0.99 })
+    const { width, height } = (await button.boundingBox())!
+    expect(Math.min(width, height)).toBeGreaterThanOrEqual(44)
     await expect.poll(async () => (await cardSounds(page, 'playing')).length).toBeGreaterThan(before)
   }
   await expectNoSidewaysScroll(page)
@@ -338,7 +338,7 @@ for (const scheme of ['light', 'dark'] as const) {
     )
     await openNote(page)
     await expect(card(page).locator('rt')).toHaveCount(1)
-    await expect(page.getByRole('button', { name: 'Replay audio' })).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Play audio' })).toBeVisible()
     await page.getByText('1 issue').click()
     await check()
     await showAnswer(page).click()
@@ -396,7 +396,6 @@ test('the keyboard reaches every control, and shows where it is', async ({ page 
     section(page, 'Notes').locator('summary'),
     section(page, 'Notes').getByRole('button', { name: '食べる', exact: true }),
     section(page, 'Note types').locator('summary'),
-    section(page, 'Media').locator('summary'),
   )
   await openNote(page, '食べる')
   await expect(showAnswer(page)).toBeEnabled()
@@ -407,8 +406,8 @@ test('the keyboard reaches every control, and shows where it is', async ({ page 
   // Not lost with the button that is now greyed out.
   await expect(cardText).toBeFocused()
   await page.keyboard.press('Tab')
-  await expect(page.getByRole('button', { name: 'Replay audio' })).toBeFocused()
-  await tabTo(page, back(page), cardText, page.getByRole('button', { name: 'Replay audio' }))
+  await expect(page.getByRole('button', { name: 'Play audio' })).toBeFocused()
+  await tabTo(page, back(page), cardText, page.getByRole('button', { name: 'Play audio' }))
 })
 
 /** The frame as the browser reports it. */

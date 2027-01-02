@@ -6,6 +6,8 @@ let player: HTMLAudioElement | undefined
 let silence: string | undefined
 /** Goes up at every stop: what was started before it may not carry on. */
 let turn = 0
+/** Says that nothing is playing any more, to whoever was told what is. */
+let quiet: (() => void) | undefined
 
 /** A twentieth of a second of nothing, as a WAV file: something to play at once. */
 function silentClip() {
@@ -31,8 +33,10 @@ function silentClip() {
 /** Stops whatever is playing or waiting to play, and lets go of its file. */
 export function stopSounds() {
   turn++
+  quiet?.()
+  quiet = undefined
   if (!player) return
-  player.onended = player.onerror = null
+  player.onplaying = player.onpause = player.onended = player.onerror = null
   player.pause()
   player.removeAttribute('src')
   player.load()
@@ -53,11 +57,17 @@ export function unlockSounds() {
 /**
  * Plays the files one after another, in place of anything playing. The first one
  * starts before this returns, so a tap that calls this counts for it. "failed"
- * hears of each file that could not be played.
+ * hears of each file that could not be played. "playing" hears which one is
+ * sounding now, by its place in the list, or that none is.
  */
-export function playSounds(urls: string[], failed: (error: unknown) => void) {
+export function playSounds(
+  urls: string[],
+  failed: (error: unknown) => void,
+  playing: (index: number | undefined) => void = () => {},
+) {
   stopSounds()
   const mine = turn
+  quiet = () => playing(undefined)
   function play(index: number) {
     if (mine !== turn || index >= urls.length) return
     const audio = (player ??= new Audio())
@@ -66,6 +76,7 @@ export function playSounds(urls: string[], failed: (error: unknown) => void) {
     const end = () => {
       if (over || mine !== turn) return false
       over = true
+      playing(undefined)
       return true
     }
     // A file can fail before it starts, which refuses play(), or later, or both.
@@ -79,6 +90,14 @@ export function playSounds(urls: string[], failed: (error: unknown) => void) {
       if (end()) play(index + 1)
     }
     audio.onerror = () => fail(audio.error)
+    // "paused" is asked too: an event may arrive late, for the file just replaced.
+    audio.onplaying = () => {
+      if (!over && mine === turn && !audio.paused) playing(index)
+    }
+    // Paused by the phone itself: a call, or another app's sound.
+    audio.onpause = () => {
+      if (mine === turn && audio.paused) playing(undefined)
+    }
     audio.src = urls[index]
     audio.play().catch((error: unknown) => {
       // Stopped before it started: by another tap, or by leaving the card.

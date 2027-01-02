@@ -55,8 +55,8 @@ export function normalised(name: string, maxBytes: number): string | undefined {
 
 /** A name is only a label. One that looks like a path, or has control characters, is not used. */
 function problemWith(name: string): string | undefined {
-  if (name === '' || name === '.' || name === '..' || /[/\\]/.test(name)) return 'its name is a path, or empty'
-  if (/\p{Cc}/u.test(name)) return 'its name has a control character'
+  if (name === '' || name === '.' || name === '..' || /[/\\]/.test(name)) return 'the name is a path, or empty'
+  if (/\p{Cc}/u.test(name)) return 'the name has a control character'
   return undefined
 }
 
@@ -142,17 +142,20 @@ export function mediaList(
   const skipped: string[] = []
   const seen = new Set<string>()
   const collided = new Set<string>()
+  // Counted by reason, not named: a deck's file names are long and say little.
+  const left = new Map<string, number>()
+  const leftOut = (why: string) => left.set(why, (left.get(why) ?? 0) + 1)
   eachListed(zip, format, limits, budget, (raw, file, tooLong) => {
     const name = tooLong ? undefined : normalised(raw, limits.mediaNameBytes)
-    const problem = name === undefined ? `its name is longer than ${count(limits.mediaNameBytes)} bytes` : problemWith(name)
+    const problem = name === undefined ? `the name is longer than ${count(limits.mediaNameBytes)} bytes` : problemWith(name)
     if (name === undefined || problem) {
-      skipped.push(`Media file "${shown(raw)}" left out: ${problem}.`)
+      leftOut(problem!)
       return
     }
     if (seen.has(name)) collided.add(name)
     seen.add(name)
     if (!file || zip.size(file.entry) === undefined) {
-      skipped.push(`Media file "${shown(name)}" is listed but is not in the file.`)
+      leftOut('listed, but not in the file')
       return
     }
     files.set(name, file)
@@ -160,7 +163,10 @@ export function mediaList(
   // Two files under one name: neither can be told to be the right one.
   for (const name of collided) {
     files.delete(name)
-    skipped.push(`Media files with the same name "${shown(name)}" left out: neither can be told apart.`)
+    leftOut('another file has the same name, and neither can be told apart')
+  }
+  for (const [why, amount] of left) {
+    skipped.push(`${count(amount)} ${amount === 1 ? 'media file' : 'media files'} left out: ${why}.`)
   }
   return { files, skipped }
 }

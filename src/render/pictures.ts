@@ -155,7 +155,8 @@ export function pictureSize(bytes: Uint8Array): number | undefined {
 /** Which of a card's media must not be shown, and what to say about each. */
 export function refusedPictures(pictures: Set<string>, files: { name: string; bytes: Uint8Array }[]) {
   const refused = new Set<string>()
-  const notes: string[] = []
+  let unknown = 0
+  let large = 0
   let total = 0
   for (const { name, bytes } of files) {
     if (!pictures.has(name)) continue
@@ -165,7 +166,14 @@ export function refusedPictures(pictures: Set<string>, files: { name: string; by
       continue
     }
     refused.add(name)
-    notes.push(`Picture ${size === undefined ? 'format not recognised' : 'too large to show'}: ${name}`)
+    if (size === undefined) unknown++
+    else large++
   }
+  // Counted, not named: a deck's file names are long and say nothing to a reader.
+  const notes: string[] = []
+  const say = (count: number, what: string) =>
+    count && notes.push(`${count} ${count === 1 ? 'picture is' : 'pictures are'} ${what}.`)
+  say(unknown, 'in a format that is not recognised')
+  say(large, 'too large to show')
   return { refused, notes }
 }
