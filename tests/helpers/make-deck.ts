@@ -1,5 +1,6 @@
 // Builds decks for the tests out of Anki's own exports: the database changed by
 // SQL, the media list rewritten, the zip put together again.
+import { createHash } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import { crc32, zstdCompressSync, zstdDecompressSync } from 'node:zlib'
 import sqlite3InitModule, { type Database, type Sqlite3Static } from '@sqlite.org/sqlite-wasm'
@@ -198,4 +199,53 @@ export function hugeListOfContents() {
     for (let i = 0; i < 2000; i++) db.exec(`CREATE VIEW extra_${i} AS SELECT ${columns}1`)
     db.exec('COMMIT')
   })
+}
+
+/**
+ * The current export with the first note and its note type ("WR Basic", fields
+ * Front and Back) made into the card a test needs. Each sound name is given a
+ * copy of the test tone; "picture" replaces the test picture.
+ */
+export function cardDeck({
+  css = '',
+  question = '{{Front}}',
+  answer = '{{FrontSide}}<hr id=answer>{{Back}}',
+  front = 'word',
+  back = 'meaning',
+  sounds = [] as string[],
+  deckName = undefined as string | undefined,
+} = {}) {
+  const parts = partsOf('wr-modern.apkg')
+  const tone = unpack(parts['0'])
+  const media = [
+    ['wr-taberu.wav', tone],
+    ['wr-taberu.png', unpack(parts['1'])],
+    ...sounds.map((name) => [name, tone] as const),
+  ] as [string, Uint8Array][]
+  const list = media.map(([name, bytes]) =>
+    protobuf(1, Buffer.concat([protobuf(1, name), protobuf(2, bytes.length), protobuf(3, createHash('sha1').update(bytes).digest())])),
+  )
+  const extra = Object.fromEntries(media.map(([, bytes], index) => [String(index), pack(bytes)]))
+  return modernDeck(
+    (db) => {
+      const basic = "(SELECT mid FROM notes WHERE guid = 'wr-en-0001')"
+      db.exec({ sql: "UPDATE notes SET flds = ? WHERE guid = 'wr-en-0001'", bind: [`${front}\x1f${back}`] })
+      // The value stored last under a number counts.
+      const append = (table: string, where: string, ...values: Buffer[]) => {
+        const config = db.selectValue(`SELECT config FROM ${table} WHERE ${where}`) as Uint8Array
+        db.exec({
+          sql: `UPDATE ${table} SET config = ? WHERE ${where}`,
+          bind: [new Uint8Array(Buffer.concat([config, ...values]))],
+        })
+      }
+      append('notetypes', `id = ${basic}`, protobuf(3, css))
+      append('templates', `ntid = ${basic}`, protobuf(1, question), protobuf(2, answer))
+      if (deckName) {
+        // The index on names needs Anki's own sorting rule, which is only stood in for here.
+        db.exec('DROP INDEX IF EXISTS idx_decks_name')
+        db.exec({ sql: 'UPDATE decks SET name = ? WHERE id IN (SELECT did FROM cards)', bind: [deckName] })
+      }
+    },
+    { ...extra, media: pack(Buffer.concat(list)) },
+  )
 }

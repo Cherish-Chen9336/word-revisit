@@ -22,7 +22,7 @@ test('the built app opens with its title and the file button', async ({ page, ba
   await page.goto('./')
 
   await expect(page).toHaveTitle('Word Revisit')
-  await expect(page.getByRole('button', { name: 'Choose a deck file' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Import deck' })).toBeVisible()
   await expect(page.locator('meta[http-equiv="Content-Security-Policy"]')).toHaveCount(1)
   await page.waitForLoadState('networkidle')
   expect(errors).toEqual([])

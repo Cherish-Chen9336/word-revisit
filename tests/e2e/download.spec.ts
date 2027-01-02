@@ -18,7 +18,7 @@ test('the page shows its version and hands over the test deck unchanged', { tag:
     : execFileSync('git', ['rev-parse', '--short=7', 'HEAD'], { encoding: 'utf8' }).trim()
   await expect(page.getByText(new RegExp(`^Version ${version.replaceAll('.', '\\.')} \\(${commit}\\)$`))).toBeVisible()
 
-  const link = page.getByRole('link', { name: 'Download the test deck' })
+  const link = page.getByRole('link', { name: 'Download test deck' })
   await expect(link).toHaveAttribute('download', 'wr-modern.apkg')
   const started = page.waitForEvent('download')
   await link.click()

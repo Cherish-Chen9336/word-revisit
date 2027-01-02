@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { type BrowserContext, expect, type Page, test } from '@playwright/test'
+import { back, card, choose, type Deck, openNote, section, showAnswer } from './app'
 import { deckWithPicture, flatPng, hostileDeck } from './hostile-deck'
 
 const expected = JSON.parse(readFileSync('tests/fixtures/expected.json', 'utf8')) as {
@@ -39,17 +40,10 @@ async function watch(page: Page, context: BrowserContext) {
 const outside = (requests: string[], baseURL: string) =>
   requests.filter((url) => !url.startsWith('blob:') && new URL(url).origin !== new URL(baseURL).origin)
 
-async function open(page: Page, note: string, file: string | Buffer = 'tests/fixtures/wr-modern.apkg') {
-  const chooser = page.waitForEvent('filechooser')
-  await page.getByRole('button', { name: 'Choose a deck file' }).click()
-  await (await chooser).setFiles(
-    typeof file === 'string' ? file : { name: 'hostile.apkg', mimeType: 'application/octet-stream', buffer: file },
-  )
-  await page.getByRole('region', { name: 'Notes' }).getByRole('button', { name: note, exact: true }).click()
+async function open(page: Page, note: string, file: Deck = 'tests/fixtures/wr-modern.apkg') {
+  await choose(page, file, 'hostile.apkg')
+  await openNote(page, note)
 }
-
-const card = (page: Page) => page.getByTestId('card').locator('.card')
-const showAnswer = (page: Page) => page.getByRole('button', { name: 'Show answer' })
 
 /** SHA-256 of the file behind a "blob:" address. */
 const sha256 = (page: Page, url: string) =>
@@ -67,10 +61,7 @@ test('the reading is hidden on the question and shown on the answer', { tag: '@p
   await expect(card(page)).toHaveAttribute('lang', 'ja')
   await expect(card(page).locator('ruby, img')).toHaveCount(0)
   await expect(page.locator('audio')).toHaveCount(0)
-  // Bring the button on screen first. A window can be too short to show it (it
-  // depends on the fonts), and the tap would then scroll the page by itself. What
-  // is compared is where it is on the screen just before the tap and after it.
-  await showAnswer(page).scrollIntoViewIfNeeded()
+  // On screen as it is: nothing is scrolled before it is measured.
   await expect(showAnswer(page)).toBeInViewport({ ratio: 1 })
   const before = await showAnswer(page).boundingBox()
 
@@ -179,15 +170,19 @@ test('a deck built to get out of the card stays inside it', async ({ page, conte
   expect(found.sheets).not.toMatch(FORBIDDEN_CSS)
   expect(found.backgroundImage).toBe('none')
   // The app's own title and button are still the things a tap would reach.
-  expect(await onTop(page, 'h1')).toBe(true)
+  expect(await onTop(page, 'h1:visible')).toBe(true)
   await expect(showAnswer(page)).toBeVisible()
-  expect(await onTop(page, 'section[aria-label="Card"] > button')).toBe(true)
+  expect(await onTop(page, 'section[aria-label="Card"] .actions > button')).toBe(true)
   expect(seen.requests.filter((url) => url.includes('example.invalid'))).toEqual([])
   expect(outside(seen.requests, baseURL!)).toEqual([])
   // One refusal is expected: Chromium applies the policy's "base-uri" rule to a
   // "<base>" tag while the cleaner is still reading the text, before removing it.
   expect(seen.violations.filter((text) => !text.startsWith('base-uri '))).toEqual([])
   expect(seen.errors.filter((text) => !/base URI|base-uri/.test(text))).toEqual([])
+  // A real tap: it fails if anything lies over the button.
+  await back(page).click()
+  await expect(section(page, 'Preview')).toBeVisible()
+  await expect(card(page)).toHaveCount(0)
 })
 
 test('deck styling works inside the card and changes nothing outside it', { tag: '@published' }, async ({ page, context }) => {
@@ -198,7 +193,7 @@ test('deck styling works inside the card and changes nothing outside it', { tag:
         const { backgroundColor, color, fontSize } = getComputedStyle(element)
         return { backgroundColor, color, fontSize }
       }
-      return [style(document.documentElement), style(document.body), style(document.querySelector('h1')!)]
+      return [style(document.documentElement), style(document.body), style(document.querySelector('.screen:not([hidden]) h1')!)]
     })
   const before = await look()
   await open(page, '食べる')
@@ -206,7 +201,7 @@ test('deck styling works inside the card and changes nothing outside it', { tag:
   await expect(card(page)).toHaveCSS('background-color', 'rgb(1, 2, 3)')
   await expect(card(page)).toHaveCSS('font-size', '28px')
   await expect(showAnswer(page)).toBeVisible()
-  await expect(page.getByRole('button', { name: 'Choose a deck file' })).toBeVisible()
+  await expect(back(page)).toBeVisible()
   expect(await look()).toEqual(before)
   expect(seen.violations).toEqual([])
 })
@@ -243,6 +238,7 @@ for (const [what, picture, note] of UNSHOWN) {
     await showAnswer(page).click()
 
     await expect(card(page).getByText('to eat')).toBeVisible()
+    await page.getByText('1 issue').click()
     await expect(page.getByRole('list', { name: 'Card notes' })).toContainText(note)
     await expect(card(page).locator('img')).toHaveCount(1)
     await expect(card(page).locator('img[src]')).toHaveCount(0)
@@ -250,8 +246,21 @@ for (const [what, picture, note] of UNSHOWN) {
 }
 
 const LEAVING = [
-  ['another card', (page: Page) => page.getByRole('button', { name: '日本語', exact: true }).click()],
-  ['another file', (page: Page) => open(page, '日本語')],
+  [
+    'another card',
+    async (page: Page) => {
+      await back(page).click()
+      await openNote(page, '日本語')
+    },
+  ],
+  [
+    'another file',
+    async (page: Page) => {
+      await back(page).click()
+      await back(page).click()
+      await open(page, '日本語')
+    },
+  ],
 ] as const
 
 for (const [where, leave] of LEAVING) {

@@ -15,7 +15,7 @@ const list = (page: Page, title: string) => page.getByRole('region', { name: tit
 
 async function chooseDeck(page: Page) {
   const chooser = page.waitForEvent('filechooser')
-  await page.getByRole('button', { name: 'Choose a deck file' }).click()
+  await page.getByRole('button', { name: 'Import deck' }).click()
   await (await chooser).setFiles('tests/fixtures/wr-modern.apkg')
 }
 
@@ -55,6 +55,7 @@ test('a worker in the built app reads the names from a current Anki deck', { tag
   await chooseDeck(page)
 
   await expect(list(page, 'Decks')).toHaveText(deckNames)
+  await page.getByRole('region', { name: 'Note types' }).locator('summary').click()
   await expect(list(page, 'Note types')).toHaveText(noteTypeNames)
   await page.waitForLoadState('networkidle')
 

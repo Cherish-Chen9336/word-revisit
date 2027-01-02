@@ -20,7 +20,10 @@ export function toPreview(deck: DeckData): Preview {
     counts: { notes: deck.notes.length, cards: deck.cards.length, media: deck.media.length },
     decks: deck.decks.map(({ id, name }) => ({ name, cards: perDeck.get(id)! })),
     noteTypes: deck.noteTypes.map((type) => type.name),
-    cardTypes: deck.noteTypes.map((type) => ({ ...type, css: drawableCss(type.css).css })),
+    cardTypes: deck.noteTypes.map((type) => {
+      const { css, dropped } = drawableCss(type.css)
+      return { ...type, css, stylingRemoved: dropped !== undefined }
+    }),
     notes: deck.notes.slice(0, PREVIEW_NOTES).map((note) => {
       const type = types.get(note.noteType)!
       const position = firstCard.get(note.id)
@@ -33,6 +36,8 @@ export function toPreview(deck: DeckData): Preview {
       }
     }),
     media: deck.media.slice(0, PREVIEW_MEDIA),
-    report: { skipped: shorten(deck.report.skipped), willNotWork: shorten(deck.report.willNotWork), unchecked: deck.report.unchecked },
+    report: { skipped: shorten(deck.report.skipped), willNotWork: shorten(deck.report.willNotWork), unchecked: deck.report.unchecked,
+      totals: { skipped: deck.report.skipped.length, willNotWork: deck.report.willNotWork.length },
+    },
   }
 }

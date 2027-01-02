@@ -3,20 +3,17 @@ import { readFileSync } from 'node:fs'
 import { expect, type Page, test } from '@playwright/test'
 import { zipSync } from 'fflate'
 import { hugeListOfContents, twentyOneNotes } from '../helpers/make-deck'
+import { back, choose as chooseFile, openNote, section, unfold } from './app'
 
-async function choose(page: Page, file: string | { name: string; mimeType: string; buffer: Buffer }) {
-  const chooser = page.waitForEvent('filechooser')
-  await page.getByRole('button', { name: 'Choose a deck file' }).click()
-  await (await chooser).setFiles(file)
-}
+// As the app's file chooser gets it: a path, or a made-up file.
+const choose = (page: Page, file: string | { buffer: Buffer; name: string }) =>
+  typeof file === 'string' ? chooseFile(page, file) : chooseFile(page, file.buffer, file.name)
 const upload = (bytes: Uint8Array | string) => ({
   name: 'chosen.apkg',
   mimeType: 'application/octet-stream',
   buffer: Buffer.from(bytes),
 })
 const preview = (page: Page) => page.getByRole('region', { name: 'Preview' })
-const section = (page: Page, name: string) => page.getByRole('region', { name, exact: true })
-
 /** Everything the page could have kept on the device. */
 const saved = (page: Page) =>
   page.evaluate(async () => ({
@@ -37,7 +34,9 @@ test('the preview counts the deck and shows it as plain text', { tag: '@publishe
     'WR Test::English (6 cards)',
     'WR Test::日本語 (7 cards)',
   ])
+  await unfold(page, 'Media')
   await expect(section(page, 'Media').getByRole('listitem').first()).toContainText('bytes, as claimed by the file')
+  await unfold(page, 'Notes')
   await expect(preview(page).getByText('<img src=x onerror="window.__wr_pwned=1">')).toBeVisible()
   await expect(preview(page).locator('img, script')).toHaveCount(0)
   expect(await page.evaluate(() => '__wr_pwned' in window)).toBe(false)
@@ -49,7 +48,7 @@ for (const name of ['wr-legacy.apkg', 'wr-old.apkg']) {
     await page.goto('./')
     await choose(page, `tests/fixtures/${name}`)
     await expect(preview(page).getByText('13 cards')).toBeVisible()
-    await section(page, 'Notes').getByRole('button', { name: '食べる', exact: true }).click()
+    await openNote(page, '食べる')
     await page.getByRole('button', { name: 'Show answer' }).click()
     const picture = page.getByTestId('card').locator('img')
     await expect.poll(() => picture.evaluate((image: HTMLImageElement) => image.naturalWidth)).toBeGreaterThan(0)
@@ -64,6 +63,7 @@ test('the preview shows 20 notes and reports on all of them', async ({ page, con
   await choose(page, upload(await twentyOneNotes()))
 
   await expect(preview(page).getByText('21 notes', { exact: true })).toBeVisible()
+  await unfold(page, 'Notes')
   await expect(section(page, 'Notes').getByRole('button')).toHaveCount(20)
   await expect(section(page, 'Notes').getByRole('button', { name: 'word 21' })).toHaveCount(0)
   await expect(section(page, 'Will not work').getByRole('listitem')).toHaveText([
@@ -171,7 +171,8 @@ test.describe('on a phone-size screen', () => {
     await choose(page, upload(await twentyOneNotes()))
     // Loading the preview leaves the page at the top, on the counts.
     await expect(preview(page).getByText('21 notes', { exact: true })).toBeInViewport()
-    expect(await page.evaluate(() => window.scrollY)).toBe(0)
+    expect(await page.locator('.screen:not([hidden]) .body').evaluate((middle) => middle.scrollTop)).toBe(0)
+    await unfold(page, 'Notes')
     const note = section(page, 'Notes').getByRole('button', { name: 'word 12', exact: true })
     const card = page.getByTestId('card')
     const showAnswer = page.getByRole('button', { name: 'Show answer' })
@@ -185,11 +186,10 @@ test.describe('on a phone-size screen', () => {
 
     await note.click()
     await onScreen()
-    // The same note again, from further down the list. The note is brought on
-    // screen first, so that the tap itself has nothing to scroll.
-    await note.scrollIntoViewIfNeeded()
+    // Back to the list where it was left, and the same note again.
+    await back(page).click()
     await expect(note).toBeInViewport({ ratio: 1 })
-    await expect(card).not.toBeInViewport()
+    await expect(card).toHaveCount(0)
     await note.click()
     await onScreen()
 

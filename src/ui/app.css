@@ -1,59 +1,666 @@
+/* Colours and sizes are named once, here. Light and dark follow the device. */
 :root {
-  font-family: system-ui, sans-serif;
+  --bg: #f5f6f8;
+  --surface: #ffffff;
+  --text: #14171f;
+  --muted: #5b6472;
+  --line: #e2e5ea;
+  --accent: #2f55d4;
+  --on-accent: #ffffff;
+  --warn-bg: #fff6e0;
+  --warn-line: #ecd9a4;
+  --err-bg: #fdecea;
+  --err-line: #f2c2bd;
+  --card-line: #dfe3ea;
+  /* The card is white paper in light and in dark. */
+  --paper: #ffffff;
+  --paper-text: #14171f;
+  --shadow: 0 1px 2px rgb(16 24 40 / 0.06), 0 10px 28px rgb(16 24 40 / 0.1);
+
+  --tap: 44px;
+  --radius: 12px;
+  --paper-radius: 16px;
+  --bar: 52px;
+  --column: 720px;
+  --gap: 14px;
+
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-right: env(safe-area-inset-right, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-left: env(safe-area-inset-left, 0px);
+
   color-scheme: light dark;
+  font-family: system-ui, -apple-system, 'Hiragino Sans', 'Noto Sans CJK JP', sans-serif;
+  line-height: 1.4;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
 }
 
-main {
-  max-width: 40rem;
-  margin: 0 auto;
-  padding: 1rem;
-  text-align: center;
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0f1115;
+    --surface: #191c22;
+    --text: #eceef2;
+    --muted: #9ea7b5;
+    --line: #2b303a;
+    --accent: #8fa8ff;
+    --on-accent: #0f1115;
+    --warn-bg: #2b2410;
+    --warn-line: #5a4a1c;
+    --err-bg: #33191a;
+    --err-line: #6b2c2c;
+    --card-line: #2b303a;
+  }
 }
 
-button {
-  font: inherit;
-  padding: 0.75rem 1.25rem;
+*,
+::before,
+::after {
+  box-sizing: border-box;
 }
 
-/* A card is drawn inside this box and cannot paint outside it, whatever its
-   styling says. The fixed height keeps the buttons below in one place. */
-.card-clip {
-  contain: strict;
-  overflow: auto;
-  height: 50vh;
-  margin-bottom: 0.75rem;
-  border: 1px solid;
-  text-align: initial;
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
 }
 
-.card-clip > div {
-  height: 100%;
-}
-
-footer {
-  margin-top: 2rem;
-  font-size: 0.8rem;
-}
-
-.plain,
-.notes {
-  list-style: none;
+h1,
+h2,
+p,
+ul {
+  margin: 0;
   padding: 0;
 }
 
-/* Text from a deck may be one very long word. */
+ul {
+  list-style: none;
+}
+
+h2 {
+  margin: 22px 4px 8px;
+  font-size: 0.75rem;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+/* Text from a deck or a file name may be one very long word. */
+p,
 li,
 .field {
   overflow-wrap: anywhere;
 }
 
-.field {
-  font-size: 0.8rem;
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
 }
 
-.notes button {
-  width: 100%;
+/* Every screen: one column, as tall as the screen that can be seen. */
+.screen {
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+  overflow: hidden;
+}
+
+.screen[hidden] {
+  display: none;
+}
+
+.bar {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: calc(var(--bar) + var(--safe-top));
+  padding: var(--safe-top) calc(12px + var(--safe-right)) 0 calc(12px + var(--safe-left));
+  background: var(--surface);
+  border-bottom: 1px solid var(--line);
+}
+
+.bar h1 {
+  flex: 1;
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+  font-size: 1.0625rem;
+}
+
+.body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 16px calc(16px + var(--safe-right)) calc(16px + var(--safe-bottom)) calc(16px + var(--safe-left));
+}
+
+.column {
+  width: 100%;
+  max-width: var(--column);
+  margin: 0 auto;
+}
+
+/* Shared pieces */
+button {
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+button:disabled {
+  cursor: default;
+}
+
+.button {
+  min-height: 50px;
+  padding: 0 18px;
+  border: 1px solid transparent;
+  border-radius: var(--radius);
+  font-weight: 600;
+}
+
+.primary {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+.primary:disabled {
+  background: var(--line);
+  color: var(--muted);
+}
+
+.link,
+.tool {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: var(--tap);
+  min-height: var(--tap);
+  padding: 0 8px;
+  border: 0;
+  background: none;
+  font-size: 0.9375rem;
+  font-weight: 600;
+}
+
+.link {
+  color: var(--accent);
+  text-decoration: none;
+}
+
+.tool {
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.stroke {
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.solid {
+  fill: currentcolor;
+}
+
+.message {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 10px;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--text);
+  font-size: 0.9375rem;
+  overflow-wrap: anywhere;
+}
+
+.problem {
+  background: var(--err-bg);
+  border-color: var(--err-line);
+}
+
+.grow {
+  flex: 1;
+}
+
+.spin {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  border: 2.5px solid var(--line);
+  border-top-color: var(--accent);
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(1turn);
+  }
+}
+
+.list {
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 54px;
+  padding: 8px 14px;
+  min-width: 0;
+}
+
+.list > * + * {
+  border-top: 1px solid var(--line);
+}
+
+.list details .row {
+  min-height: var(--tap);
+}
+
+.cut {
+  display: block;
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Wraps, never cut: a deck's names often differ only at the end. */
+.name {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.count {
+  flex: none;
+  margin-left: auto;
+  color: var(--muted);
+  font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.quiet {
+  margin: 0 4px 12px;
+  color: var(--muted);
+  font-size: 0.8125rem;
+}
+
+summary {
+  display: flex;
+  align-items: center;
+  min-height: var(--tap);
+  cursor: pointer;
+  list-style: none;
+}
+
+summary::-webkit-details-marker {
+  display: none;
+}
+
+summary::after {
+  content: '›';
+  margin-left: 8px;
+  color: var(--muted);
+  font-size: 1.25rem;
+}
+
+details[open] > summary::after {
+  content: '⌄';
+}
+
+/* Inside a list, which cuts off what sticks out of it. */
+.list summary:focus-visible {
+  outline-offset: -2px;
+}
+
+.more summary {
+  width: fit-content;
+  margin: 4px 4px 0;
+  color: var(--accent);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.more p {
+  margin: 0 4px;
+  color: var(--muted);
+  font-size: 0.8125rem;
+}
+
+/* Start */
+.start {
+  display: flex;
+  flex-direction: column;
+  min-height: 100%;
+}
+
+.empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  /* In the middle when there is room, and never cut off at the top when there is not. */
+  margin: auto 0;
+  text-align: center;
+}
+
+.empty h2 {
+  margin: 0 0 6px;
+  color: var(--text);
+  font-size: 1.375rem;
+  letter-spacing: -0.01em;
+  text-transform: none;
+}
+
+.empty p {
+  max-width: 260px;
+  margin-bottom: 18px;
+  color: var(--muted);
+}
+
+.empty .button {
+  align-self: stretch;
+  margin-bottom: 4px;
+}
+
+.art {
+  margin-bottom: 18px;
+}
+
+.art-back {
+  fill: var(--line);
+}
+
+.art-front {
+  fill: var(--surface);
+  stroke: var(--accent);
+  stroke-width: 2;
+}
+
+.art-line {
+  fill: var(--accent);
+}
+
+.art-faint {
+  opacity: 0.45;
+}
+
+.version {
+  flex: none;
+  padding: 6px 12px calc(12px + var(--safe-bottom));
+  color: var(--muted);
+  font-size: 0.75rem;
+  text-align: center;
+}
+
+/* Import preview */
+.stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.stats li {
+  padding: 12px 12px 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.stats b {
+  display: block;
+  font-size: 1.375rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.stats span {
+  display: block;
+  color: var(--muted);
+  font-size: 0.75rem;
+}
+
+.stats span::first-letter {
+  text-transform: uppercase;
+}
+
+.warning {
+  background: var(--warn-bg);
+  border-color: var(--warn-line);
+}
+
+.warning > * + * {
+  border-color: var(--warn-line);
+}
+
+.list details > .quiet {
+  margin: 8px 14px;
+}
+
+.list details > ul {
+  border-top: 1px solid var(--line);
+}
+
+.list details li + li {
+  border-top: 1px solid var(--line);
+}
+
+.notes li {
+  /* The button covers its whole row. */
+  position: relative;
+  padding: 4px 14px 8px;
+}
+
+.notes button {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-width: 0;
+  min-height: var(--tap);
+  padding: 0;
+  border: 0;
+  background: none;
+  font-weight: 600;
+  text-align: left;
+}
+
+/* Up to three lines: a sentence is still told apart from its neighbours. */
+.notes .cut {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.notes button::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+
+.field {
+  color: var(--muted);
+  font-size: 0.8125rem;
+}
+
+/* Study: the card takes whatever height the other rows leave. */
+.study,
+.card-screen {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.stage {
+  position: relative;
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  width: calc(100% - 2 * var(--gap) - var(--safe-left) - var(--safe-right));
+  max-width: var(--column);
+  min-height: 0;
+  margin: var(--gap) auto 0;
+}
+
+/* The app's frame. A card is drawn inside it and cannot paint outside it,
+   whatever its styling says. */
+.card-clip {
+  contain: strict;
+  overflow: auto;
+  flex: 1 1 0;
+  min-height: 0;
+  border: 1px solid var(--card-line);
+  border-radius: var(--paper-radius);
+  background: var(--paper);
+  box-shadow: var(--shadow);
+}
+
+/* Text settings are inherited even into the sealed area, so all of them start
+   again here. A deck cannot select this box. */
+.card-host {
+  all: initial;
+  display: block;
+  height: 100%;
+  direction: ltr;
+  unicode-bidi: isolate;
+  color: var(--paper-text);
+  font-family: system-ui, -apple-system, 'Hiragino Sans', 'Noto Sans CJK JP', sans-serif;
+  font-size: 20px;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+/* A message above the card: bounded, so that the card keeps most of the room. */
+.stage > .message {
+  flex: none;
+  max-height: 45%;
+  margin-bottom: 8px;
+  padding-top: 2px;
+  padding-bottom: 2px;
+  overflow: auto;
+}
+
+.card-clip:focus-visible {
+  outline-offset: 1px;
+}
+
+.loading {
+  position: absolute;
+  inset: 8px 8px auto;
+}
+
+.issues {
+  position: absolute;
+  inset: auto 0 0;
+  max-height: 100%;
+  overflow: auto;
+  padding: 10px 14px 4px;
+  border: 1px solid var(--warn-line);
+  border-radius: var(--radius);
+  background: var(--warn-bg);
+  font-size: 0.875rem;
+  text-align: center;
+}
+
+.issues li {
+  text-align: left;
+}
+
+/* One line of fixed height; many sounds scroll sideways inside it. */
+.tools {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+  width: 100%;
+  max-width: var(--column);
+  height: 48px;
+  margin: 0 auto;
+  padding: 0 calc(12px + var(--safe-right)) 0 calc(12px + var(--safe-left));
+  overflow: auto hidden;
+}
+
+.tools > * {
+  flex: none;
+}
+
+.tools > :first-child {
+  margin-left: auto;
+}
+
+.tools > :last-child {
+  margin-right: auto;
+}
+
+.badge {
+  color: var(--text);
+  border: 1px solid var(--warn-line);
+  border-radius: var(--radius);
+  background: var(--warn-bg);
+}
+
+.tool:focus-visible {
+  outline-offset: -2px;
+}
+
+.actions {
+  display: flex;
+  flex: none;
+  justify-content: center;
+  padding: 10px calc(12px + var(--safe-right)) calc(16px + var(--safe-bottom)) calc(12px + var(--safe-left));
+  background: var(--surface);
+  border-top: 1px solid var(--line);
+}
+
+.actions .button {
+  width: 100%;
+  max-width: var(--column);
+  min-height: 56px;
+}
+
+/* A phone on its side: everything around the card gets smaller. */
+@media (max-height: 420px) {
+  :root {
+    --bar: 45px;
+    --gap: 6px;
+  }
+
+  .tools {
+    height: var(--tap);
+  }
+
+  .actions {
+    padding-top: 6px;
+    padding-bottom: calc(6px + var(--safe-bottom));
+  }
+
+  .actions .button {
+    min-height: var(--tap);
+  }
+
+  .art {
+    display: none;
+  }
+
+  .empty p {
+    margin-bottom: 8px;
+  }
 }

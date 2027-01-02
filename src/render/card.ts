@@ -1,7 +1,9 @@
 // A note and its template in, a card on screen out: fill, clean, then draw
 // inside a sealed area (a "shadow root") that the app's own screens do not share.
 import { refusedPictures } from './pictures'
+import { dressPlainSide, hasHeadline, PLAIN_CSS } from './plain-card'
 import { cleanHtml } from './sanitize'
+import { isStartingStyle } from './starting-style'
 import { filterStyle } from './style-filter'
 import { CardError, fillCard, MAX_PICTURES } from './template'
 
@@ -19,6 +21,10 @@ export interface PreparedCard {
   answer: PreparedSide
   sheet: CSSStyleSheet
   japanese: boolean
+  /** The deck has no design of its own, so the app's card style is used. */
+  plain: boolean
+  /** Only for a plain card: its question is drawn large. */
+  headline: boolean
   /** What could not be shown as designed, in plain words. */
   notes: string[]
 }
@@ -31,7 +37,7 @@ function mediaName(source: string | null): string | undefined {
 }
 
 export function prepareCard(
-  type: { fields: string[]; css: string; templates: { question: string; answer: string }[] },
+  type: { fields: string[]; css: string; stylingRemoved?: boolean; templates: { question: string; answer: string }[] },
   position: number,
   values: string[],
 ): PreparedCard {
@@ -55,8 +61,18 @@ export function prepareCard(
   const { sheet, dropped } = filterStyle(type.css)
   if (elsewhere) notes.push('A picture from outside the deck was left out.')
   if (dropped) notes.push('Some of the deck styling was left out.')
+  // Styling that had something taken out of it, here or by the deck reader, is the
+  // deck's own design, whatever is left of it.
+  const plain = !dropped && !type.stylingRemoved && isStartingStyle(sheet)
+  // The starting ".card" rule is not a design; the cloze colours still apply.
+  if (plain) {
+    for (let index = sheet.cssRules.length - 1; index >= 0; index--) {
+      if ((sheet.cssRules[index] as CSSStyleRule).selectorText === '.card') sheet.deleteRule(index)
+    }
+  }
+  const headline = plain && hasHeadline(question.body, answer.body)
   const japanese = /[\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Han}]/u.test(values.join(''))
-  return { question, answer, sheet, japanese, notes }
+  return { question, answer, sheet, japanese, plain, headline, notes }
 }
 
 /** Every media file the card needs, each once. */
@@ -91,21 +107,36 @@ const MIME = new Map(
 export const mediaKind = (name: string) =>
   MIME.get(name.slice(name.lastIndexOf('.') + 1).toLowerCase()) ?? 'application/octet-stream'
 
-/** Anki's own default look for a card. */
-const BASE_CSS = '.card { background: white; color: black; font: 20px arial, sans-serif; text-align: center; padding: 1rem; min-height: 100%; box-sizing: border-box } img { max-width: 100% }'
+/**
+ * The app's own look inside a card, used wherever the deck says nothing. Every
+ * selector is inside ":where()", which carries no weight, and the deck's sheet
+ * comes after this one: any rule of the deck wins. Colour is set on the card
+ * only, so that a colour the deck gives the card reaches every part of it.
+ */
+const BASE_CSS = [
+  `:where(.card) { background: white; color: #14171f; font-family: system-ui, -apple-system, 'Hiragino Sans', 'Noto Sans CJK JP', sans-serif; font-size: 20px; line-height: 1.5; text-align: center; padding: 24px; min-height: 100%; box-sizing: border-box; align-content: center }`,
+  ':where(hr) { border: 0; border-top: 1px solid #e4e7ec; margin: 18px 0 }',
+  ':where(rt) { font-size: 0.6em }',
+  ':where(img) { max-width: 100%; border-radius: 8px }',
+].join('\n')
 
 let base: CSSStyleSheet | undefined
+let plain: CSSStyleSheet | undefined
+
+function styleSheet(text: string) {
+  const sheet = new CSSStyleSheet()
+  sheet.replaceSync(text)
+  return sheet
+}
 
 /** Puts one side on screen inside the host element, replacing what was there. */
 export function drawSide(host: HTMLElement, card: PreparedCard, side: PreparedSide, urls: Map<string, string>) {
   const root = host.shadowRoot ?? host.attachShadow({ mode: 'open' })
-  if (!base) {
-    base = new CSSStyleSheet()
-    base.replaceSync(BASE_CSS)
-  }
+  base ??= styleSheet(BASE_CSS)
+  plain ??= styleSheet(PLAIN_CSS)
   // Style sheets made this way need no permission in the security policy; a
   // "style" element would be blocked by it.
-  root.adoptedStyleSheets = [base, card.sheet]
+  root.adoptedStyleSheets = card.plain ? [base, plain, card.sheet] : [base, card.sheet]
   const wrapper = document.createElement('div')
   wrapper.className = 'card'
   if (card.japanese) wrapper.lang = 'ja'
@@ -115,6 +146,7 @@ export function drawSide(host: HTMLElement, card: PreparedCard, side: PreparedSi
     const url = name === undefined ? undefined : urls.get(name)
     if (url) image.setAttribute('src', url)
   })
+  if (card.plain) dressPlainSide(body, side === card.answer, card.headline)
   wrapper.append(...body.childNodes)
   root.replaceChildren(wrapper)
 }

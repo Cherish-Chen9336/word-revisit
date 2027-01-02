@@ -14,6 +14,8 @@ export interface CardType {
   /** Field names in the note type's own order. */
   fields: string[]
   css: string
+  /** The reader took something out of "css", so what is there is not all the deck's styling. */
+  stylingRemoved?: boolean
   /** In template order; a card's position says which one it uses. */
   templates: { name: string; question: string; answer: string }[]
 }
@@ -84,7 +86,8 @@ export interface Preview {
   /** The first few. */
   notes: PreviewNote[]
   media: MediaEntry[]
-  report: Report
+  /** With how many entries the two long lists had before they were shortened. */
+  report: Report & { totals: { skipped: number; willNotWork: number } }
 }
 
 export type DeckResult = { ok: true; deck: Preview } | { ok: false; message: string }
