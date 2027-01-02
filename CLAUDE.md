@@ -80,7 +80,9 @@ A deck file comes from the internet and is untrusted: its zip, its database, its
 - A card is drawn inside a sealed area of the page (a "shadow root") that is also clipped to its box, so its styling cannot change the app's own screens and it cannot cover the app's buttons.
 - The page carries a Content-Security-Policy (a browser rule that blocks scripts and network requests the app did not ship). Scripts: only the app's own files, never loosened. Pictures, audio and fonts: only from the app or from the device's own storage (`blob:`). Styles: the app's own files, plus style attributes on cleaned card HTML.
 - The answer buttons stay in the same place when the answer is revealed.
-- Audio has a replay control.
+- The app has one clean look that follows the phone's light or dark setting. A card is on white in both unless its deck sets its own background, inside a frame the app owns, which a deck cannot change.
+- A deck with no design of its own (only Anki's automatic starting style) gets the app's card style. A deck with its own design stays as its author made it.
+- The question's sounds play by themselves when the card appears, and the answer's own sounds when the answer is shown. Each sound with a file has a speaker button, beside it where there is room and otherwise above the card, that plays it again from the start.
 - Japanese: keep text exactly as stored, mark it `lang="ja"`, and support Anki's furigana fields (`食[た]べる` shows た above 食) through the `furigana`, `kana` and `kanji` template filters. The test for "correct" is Anki's own output for the same card.
 
 ## Rules for saving
