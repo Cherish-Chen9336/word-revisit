@@ -4,6 +4,7 @@ import { startMediaRead } from '../apkg/start-read'
 import type { CardType, PreviewNote } from '../apkg/types'
 import { CardError, checkPictures, drawSide, mediaKind, mediaNames, type PreparedCard, prepareCard } from '../render/card'
 import { Message } from './pieces'
+import { playSounds, stopSounds, unlockSounds } from './player'
 
 /** Fills and cleans the note's first card, or says why there is none to show. */
 function prepare(type: CardType, note: PreviewNote): { card?: PreparedCard; problem?: string } {
@@ -26,20 +27,6 @@ interface Media {
 }
 
 const NO_MEDIA: Media = { urls: new Map(), notes: [] }
-
-/**
- * Gives a player its sound, and takes it back when the page drops the player:
- * one that is only removed can go on playing.
- */
-function holdPlayer(player: HTMLAudioElement | null) {
-  if (!player) return
-  player.src = player.dataset.source!
-  return () => {
-    player.pause()
-    player.removeAttribute('src')
-    player.load()
-  }
-}
 
 // The parent makes a new CardView for each note, so all of this is for one card.
 export function CardView({ file, type, note }: { file: File; type: CardType; note: PreviewNote }) {
@@ -79,17 +66,24 @@ export function CardView({ file, type, note }: { file: File; type: CardType; not
     if (card && side && media) drawSide(host.current!, card, side, media.urls)
   }, [card, side, media])
 
+  // The side's sounds start by themselves, when its card and their files are there.
+  useEffect(() => {
+    if (!card || !media) return
+    const names = answered ? card.answerAutoplay : card.question.sounds
+    const urls = names.flatMap((name) => media.urls.get(name) ?? [])
+    // Refused or unreadable, nothing is said: the Replay button is there, and says why.
+    playSounds(urls, (error) => console.warn(error))
+  }, [card, media, answered])
+
+  // Nothing goes on playing once the card is left.
+  useEffect(() => stopSounds, [])
+
   /** Called straight from the tap: an iPhone only lets a tap start a sound. */
-  function replay(button: HTMLButtonElement) {
-    button.closest('section')!.querySelectorAll('audio').forEach((other) => other.pause())
-    const player = button.previousElementSibling as HTMLAudioElement
+  function replay(name: string) {
     // A new try: what was said about the last one goes.
     closeProblem()
     // From the beginning, wherever it had got to.
-    player.currentTime = 0
-    player.play().catch((error: unknown) => {
-      // Stopped again before it started: by another tap, or by leaving the card.
-      if ((error as Error).name === 'AbortError') return
+    playSounds([media!.urls.get(name)!], (error) => {
       console.error(error)
       setPlayProblem('This sound could not be played.')
     })
@@ -103,6 +97,9 @@ export function CardView({ file, type, note }: { file: File; type: CardType; not
   /** The button is greyed out by this tap, so the focus goes to the card it changed. */
   function showAnswer() {
     scroller.current!.focus({ preventScroll: true })
+    // The question's sound ends here; the answer's starts after this tap.
+    if (card!.answerAutoplay.length) unlockSounds()
+    else stopSounds()
     setAnswered(true)
   }
 
@@ -188,15 +185,12 @@ export function CardView({ file, type, note }: { file: File; type: CardType; not
           </button>
         )}
         {sounds.map((name, index) => (
-          <span key={name}>
-            <audio data-source={media!.urls.get(name)} preload="auto" ref={holdPlayer} />
-            <button type="button" className="tool" onClick={(event) => replay(event.currentTarget)}>
-              <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true">
-                <path className="solid" d="M7 4v16l13-8z" />
-              </svg>
-              {sounds.length > 1 ? `Replay audio ${index + 1}` : 'Replay audio'}
-            </button>
-          </span>
+          <button key={name} type="button" className="tool" onClick={() => replay(name)}>
+            <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true">
+              <path className="solid" d="M7 4v16l13-8z" />
+            </svg>
+            {sounds.length > 1 ? `Replay audio ${index + 1}` : 'Replay audio'}
+          </button>
         ))}
       </div>
       <div className="actions">

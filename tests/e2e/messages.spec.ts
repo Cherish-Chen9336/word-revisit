@@ -3,6 +3,7 @@
 import { expect, type Locator, type Page, test } from '@playwright/test'
 import { cardDeck, mediaListOf, modernDeck } from '../helpers/make-deck'
 import { back, card, choose, frame, openNote, section, showAnswer, unfold } from './app'
+import { cardSounds, listen } from './sounds'
 
 const SIDEWAYS = { width: 568, height: 320 }
 const DECK = 'tests/fixtures/wr-modern.apkg'
@@ -45,13 +46,15 @@ async function apart(one: Locator, two: Locator) {
   return a.y + a.height <= b.y || b.y + b.height <= a.y
 }
 
-/** Every play is refused, as a browser may do. */
+/** The first tapped Replay is refused, as a browser may do. */
 const refuseSound = (page: Page) =>
   page.addInitScript(() => {
     const real = HTMLMediaElement.prototype.play
     let refused = false
     HTMLMediaElement.prototype.play = function () {
-      if (refused) return real.call(this)
+      // Not the card's own automatic play, nor the unlocking of the player.
+      const tapped = (window.event?.target as Element | null | undefined)?.closest?.('.tools')
+      if (refused || !tapped) return real.call(this)
       refused = true
       return Promise.reject(new DOMException('no', 'NotSupportedError'))
     }
@@ -96,6 +99,7 @@ for (const [what, front] of [
 }
 
 test('an error message can be closed, and goes on the next replay tap', async ({ page }) => {
+  await listen(page)
   await refuseSound(page)
   await page.goto('./')
   await choose(page, DECK)
@@ -116,9 +120,10 @@ test('an error message can be closed, and goes on the next replay tap', async ({
   await showAnswer(page).click()
   await replay(page).click()
   await expect(alert(page)).toBeVisible()
+  const before = (await cardSounds(page, 'playing')).length
   await replay(page).click()
   await expect(alert(page)).toHaveCount(0)
-  await page.waitForFunction(() => document.querySelector('audio')!.currentTime > 0)
+  await expect.poll(async () => (await cardSounds(page, 'playing')).length).toBeGreaterThan(before)
 })
 
 test('a long card can be scrolled with the keyboard', async ({ page }) => {

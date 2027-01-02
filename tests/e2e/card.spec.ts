@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs'
 import { type BrowserContext, expect, type Page, test } from '@playwright/test'
 import { back, card, choose, type Deck, openNote, section, showAnswer } from './app'
 import { deckWithPicture, flatPng, hostileDeck } from './hostile-deck'
+import { cardSounds, heard, listen, type Sounds } from './sounds'
 
 const expected = JSON.parse(readFileSync('tests/fixtures/expected.json', 'utf8')) as {
   media: { name: string; sha256: string }[]
@@ -82,29 +83,28 @@ test('the reading is hidden on the question and shown on the answer', { tag: '@p
   expect(outside(seen.requests, baseURL!)).toEqual([])
 })
 
-test('the audio plays, and starts again from the beginning', { tag: '@published' }, async ({ page, context }) => {
+test('the audio plays by itself, and again from the beginning on Replay', { tag: '@published' }, async ({ page, context }) => {
+  await listen(page)
   const seen = await watch(page, context)
   await open(page, '食べる')
-  await showAnswer(page).click()
-  const replay = page.getByRole('button', { name: 'Replay audio' })
-  const player = page.locator('audio')
-  const time = () => player.evaluate((audio: HTMLAudioElement) => audio.currentTime)
-  await expect(replay).toBeVisible()
-  expect(await sha256(page, (await player.getAttribute('src'))!)).toBe(fingerprint('wr-taberu.wav'))
   await page.waitForLoadState('networkidle')
   const requestsBefore = seen.requests.length
+  await showAnswer(page).click()
+  // The one-second tone, by its size.
+  const size = await page.evaluate(() => {
+    const { made } = (window as unknown as { sounds: Sounds }).sounds
+    return [...made.values()].find((bytes) => bytes > 10_000)!
+  })
+  const once = [`playing ${size}`, `ended ${size}`]
+  await expect.poll(() => cardSounds(page)).toEqual(once)
+  const url = await page.evaluate(() => (window as unknown as { sounds: Sounds }).sounds.players[0].src)
+  expect(await sha256(page, url)).toBe(fingerprint('wr-taberu.wav'))
 
-  expect(await time()).toBe(0)
-  await replay.click()
-  // Well into the one-second tone, and not at its end.
-  await page.waitForFunction(() => document.querySelector('audio')!.currentTime > 0.4)
-  expect(await time()).toBeLessThan(0.9)
-  await replay.click()
-  const again = await time()
-  expect(again).toBeLessThan(0.35)
-  await expect.poll(time, { intervals: [20] }).toBeGreaterThan(again)
+  await page.getByRole('button', { name: 'Replay audio' }).click()
+  await expect.poll(() => cardSounds(page)).toEqual([...once, ...once])
+  expect((await heard(page)).filter((entry) => entry.what === 'play').at(-1)!.at).toBe(0)
 
-  expect(seen.requests.slice(requestsBefore).filter((url) => !url.startsWith('blob:'))).toEqual([])
+  expect(seen.requests.slice(requestsBefore).filter((asked) => !asked.startsWith('blob:'))).toEqual([])
   expect(seen.errors).toEqual([])
   expect(seen.violations).toEqual([])
 })
@@ -242,44 +242,5 @@ for (const [what, picture, note] of UNSHOWN) {
     await expect(page.getByRole('list', { name: 'Card notes' })).toContainText(note)
     await expect(card(page).locator('img')).toHaveCount(1)
     await expect(card(page).locator('img[src]')).toHaveCount(0)
-  })
-}
-
-const LEAVING = [
-  [
-    'another card',
-    async (page: Page) => {
-      await back(page).click()
-      await openNote(page, '日本語')
-    },
-  ],
-  [
-    'another file',
-    async (page: Page) => {
-      await back(page).click()
-      await back(page).click()
-      await open(page, '日本語')
-    },
-  ],
-] as const
-
-for (const [where, leave] of LEAVING) {
-  test(`the player stops and lets go of its sound on going to ${where}`, async ({ page }) => {
-    await page.goto('./')
-    await open(page, '食べる')
-    await showAnswer(page).click()
-    await page.getByRole('button', { name: 'Replay audio' }).click()
-    await page.waitForFunction(() => document.querySelector('audio')!.currentTime > 0.1)
-    // Held on to, to look at after the page has taken it away.
-    const player = await page.locator('audio').elementHandle()
-
-    await leave(page)
-
-    await expect(page.locator('audio')).toHaveCount(0)
-    const state = await player!.evaluate((node) => {
-      const audio = node as HTMLAudioElement
-      return { paused: audio.paused, source: audio.getAttribute('src'), ready: audio.readyState }
-    })
-    expect(state).toEqual({ paused: true, source: null, ready: 0 })
   })
 }

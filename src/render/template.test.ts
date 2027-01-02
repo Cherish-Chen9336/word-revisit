@@ -37,6 +37,30 @@ describe('templates', () => {
     expect(question).toEqual({ html: '朝<ruby><rb>食</rb><rt>た</rt></ruby>べる [1] ', sounds: ['a.mp3'] })
   })
 
+  it('starts by itself only what the answer adds to {{FrontSide}}', () => {
+    const template = { question: '{{Q}}', answer: '{{FrontSide}}{{A}}' }
+    const values = ['[sound:q.mp3]', '[sound:a.mp3]']
+    const filled = fillCard(template, ['Q', 'A'], values)
+    expect(filled.answer.sounds).toEqual(['q.mp3', 'a.mp3'])
+    expect(filled.answerAutoplay).toEqual(['a.mp3'])
+    // Asked for again by the answer itself, it does start again.
+    expect(fillCard({ ...template, answer: '{{FrontSide}}{{Q}}' }, ['Q', 'A'], values).answerAutoplay).toEqual(['q.mp3'])
+    expect(fillCard({ ...template, answer: '{{FrontSide}}' }, ['Q', 'A'], values).answerAutoplay).toEqual([])
+  })
+
+  it('never makes a sound, or a refusal, out of what is left without those of {{FrontSide}}', () => {
+    // Taking "[sound:q.wav]" out of the middle would leave "[sound:word.wav]".
+    const around = '[sound:{{FrontSide}}.wav]'
+    const one = fill('{{F}}', around, 'word[sound:q.wav]')
+    expect(one.answer).toEqual({ html: '[sound:word.wav]', sounds: ['q.wav'] })
+    expect(one.answerAutoplay).toEqual([])
+    // With as many sounds as a side may have, an eleventh would stop the card.
+    const ten = Array.from({ length: 10 }, (_, index) => `[sound:${index}.wav]`).join('')
+    const full = fill('{{F}}', around, `word${ten}`)
+    expect(full.answer.sounds).toHaveLength(10)
+    expect(full.answerAutoplay).toEqual([])
+  })
+
   it('shows the field and says so when a feature is not supported', () => {
     const filled = fill('{{cloze:F}}{{#F}}x{{/F}}{{Tags}}', '', 'text')
     expect(filled.question.html).toBe('textx')

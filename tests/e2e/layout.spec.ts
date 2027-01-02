@@ -5,6 +5,7 @@ import { expect, type Locator, type Page, test } from '@playwright/test'
 import { cardDeck, twentyOneNotes } from '../helpers/make-deck'
 import { back, card, choose, frame, openNote, section, showAnswer, unfold } from './app'
 import { deckWithPicture, flatPng, hostileDeck } from './hostile-deck'
+import { cardSounds, listen } from './sounds'
 
 const SMALL = { width: 320, height: 568 }
 const PHONE = { width: 390, height: 844 }
@@ -207,19 +208,21 @@ async function expectStill(page: Page, change: () => Promise<void>) {
 test('six sounds share one row, and each can be reached', async ({ page }) => {
   await page.setViewportSize(SMALL)
   const sounds = [1, 2, 3, 4, 5, 6].map((number) => `tone-${number}.wav`)
+  await listen(page)
   await page.goto('./')
   await choose(page, await cardDeck({ back: sounds.map((name) => `[sound:${name}]`).join(''), sounds }))
   await openNote(page)
   await expectNothingMoves(page, async () => {
     await reveal(page)()
-    await expect(page.locator('audio')).toHaveCount(6)
+    await expect(page.getByRole('button', { name: /^Replay audio/ })).toHaveCount(6)
   })
   for (let number = 1; number <= 6; number++) {
     const button = page.getByRole('button', { name: `Replay audio ${number}` })
+    const before = (await cardSounds(page, 'playing')).length
     await button.click()
     // A hair under the whole: a sideways scroll can stop on a fraction of a pixel.
     await expect(button).toBeInViewport({ ratio: 0.99 })
-    await page.waitForFunction((at) => document.querySelectorAll('audio')[at].currentTime > 0, number - 1)
+    await expect.poll(async () => (await cardSounds(page, 'playing')).length).toBeGreaterThan(before)
   }
   await expectNoSidewaysScroll(page)
 })

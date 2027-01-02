@@ -19,6 +19,8 @@ export interface PreparedSide {
 export interface PreparedCard {
   question: PreparedSide
   answer: PreparedSide
+  /** The answer's sounds that start by themselves. */
+  answerAutoplay: string[]
   sheet: CSSStyleSheet
   japanese: boolean
   /** The deck has no design of its own, so the app's card style is used. */
@@ -72,7 +74,24 @@ export function prepareCard(
   }
   const headline = plain && hasHeadline(question.body, answer.body)
   const japanese = /[\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Han}]/u.test(values.join(''))
-  return { question, answer, sheet, japanese, plain, headline, notes }
+  return { question, answer, answerAutoplay: filled.answerAutoplay, sheet, japanese, plain, headline, notes }
+}
+
+/**
+ * Whether the question will have a sound: asked inside the tap that opens the
+ * card, before it is prepared. A card that cannot be filled has none.
+ */
+export function questionHasSound(
+  type: { fields: string[]; templates: { question: string; answer: string }[] },
+  position: number,
+  values: string[],
+): boolean {
+  try {
+    return fillCard(type.templates[position], type.fields, values).question.sounds.length > 0
+  } catch {
+    // The card view says why.
+    return false
+  }
 }
 
 /** Every media file the card needs, each once. */

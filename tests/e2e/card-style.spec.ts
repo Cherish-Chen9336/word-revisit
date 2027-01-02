@@ -3,6 +3,7 @@
 import { expect, type Locator, type Page, test } from '@playwright/test'
 import { cardDeck } from '../helpers/make-deck'
 import { back, card, choose, frame, openNote, section, showAnswer, unfold } from './app'
+import { cardSounds, listen } from './sounds'
 
 const SMALL = { width: 320, height: 568 }
 const PHONE = { width: 390, height: 844 }
@@ -201,6 +202,7 @@ test("the styling of Anki's own starting cloze note type gets the app's card sty
 })
 
 test('a plain card built like an everyday English deck', async ({ page }) => {
+  await listen(page)
   const named = 'style=\'font-family: "Arial"; font-size: 20px;\''
   await openMade(page, {
     css: STARTING,
@@ -227,8 +229,9 @@ test('a plain card built like an everyday English deck', async ({ page }) => {
   expect(await style(card(page).locator('span[style]'), 'color', 'font-weight')).toEqual({ color: 'rgb(9, 9, 9)', 'font-weight': '700' })
   await expectThinLines(page, 2)
   for (const number of [1, 2]) {
+    const before = (await cardSounds(page, 'playing')).length
     await page.getByRole('button', { name: `Replay audio ${number}` }).click()
-    await page.waitForFunction((at) => document.querySelectorAll('audio')[at].currentTime > 0.1, number - 1)
+    await expect.poll(async () => (await cardSounds(page, 'playing')).length).toBeGreaterThan(before)
   }
 })
 

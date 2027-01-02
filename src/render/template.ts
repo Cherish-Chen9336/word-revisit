@@ -23,6 +23,8 @@ export interface Side {
 export interface Filled {
   question: Side
   answer: Side
+  /** The answer's sounds that start by themselves: not those {{FrontSide}} brings along. */
+  answerAutoplay: string[]
   /** What was asked for and is not supported yet. */
   unsupported: string[]
 }
@@ -53,7 +55,8 @@ export function fillCard(
   const fields = new Map(fieldNames.map((name, index) => [name, values[index] ?? '']))
   const unsupported = new Set<string>()
 
-  function fill(source: string, frontSide: string | undefined): string {
+  /** "brought" is told where in the result each sounding {{FrontSide}} starts and ends. */
+  function fill(source: string, frontSide: string | undefined, brought: [number, number][] = []): string {
     let length = 0
     let work = 0
     const counted = (part: string) => {
@@ -67,7 +70,11 @@ export function fillCard(
       .map((piece, index) => {
         if (index % 2 === 0) return counted(piece)
         const tag = piece.trim()
-        if (tag === 'FrontSide' && frontSide !== undefined) return counted(frontSide)
+        if (tag === 'FrontSide' && frontSide !== undefined) {
+          // "length" is where this piece will stand once all are joined.
+          if (frontSide.includes('[sound:')) brought.push([length, length + frontSide.length])
+          return counted(frontSide)
+        }
         if (/^[#^/]/.test(tag)) {
           unsupported.add('conditional sections')
           return ''
@@ -100,17 +107,34 @@ export function fillCard(
       .join('')
   }
 
-  /** Takes the sound markers out of a side and lists them. */
-  function side(filled: string): Side {
+  /**
+   * Takes the sound markers out of a side and lists them. "own" are those that do
+   * not lie wholly inside a part brought along, as listed in "brought", in order.
+   */
+  function side(filled: string, brought: [number, number][] = []): Side & { own: string[] } {
     const sounds = new Set<string>()
-    const html = filled.replace(SOUND, (_, name: string) => {
+    const own = new Set<string>()
+    let next = 0
+    const html = filled.replace(SOUND, (marker, name: string, at: number) => {
       sounds.add(name)
+      while (next < brought.length && brought[next][1] <= at) next++
+      const part = brought[next]
+      if (!part || at < part[0] || at + marker.length > part[1]) own.add(name)
       return ''
     })
     if (sounds.size > MAX_SOUNDS) throw new CardError('This card has too many sounds to show.')
-    return { html, sounds: [...sounds] }
+    return { html, sounds: [...sounds], own: [...own] }
   }
 
   const front = fill(template.question, undefined)
-  return { question: side(front), answer: side(fill(template.answer, front)), unsupported: [...unsupported] }
+  const { html, sounds } = side(front)
+  const brought: [number, number][] = []
+  const back = side(fill(template.answer, front, brought), brought)
+  return {
+    question: { html, sounds },
+    answer: { html: back.html, sounds: back.sounds },
+    // As Anki does. A sound the answer's own template asks for again does start again.
+    answerAutoplay: back.own,
+    unsupported: [...unsupported],
+  }
 }

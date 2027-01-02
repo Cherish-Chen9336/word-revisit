@@ -3,8 +3,10 @@
 import { type ReactNode, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 import type { Preview as PreviewData } from '../apkg/types'
+import { questionHasSound } from '../render/card'
 import { CardView } from './CardView'
 import { Screen } from './pieces'
+import { unlockSounds } from './player'
 
 /** Characters of one field the preview shows. */
 const SHOWN = 300
@@ -22,6 +24,10 @@ export function Preview({ file, deck, onBack }: { file: File; deck: PreviewData;
 
   function open(index: number, button: HTMLButtonElement) {
     left.current = { at: middle.current!.scrollTop, note: button }
+    // Here, inside the tap: the card's sounds are only unpacked after it. Not for a
+    // silent question, which has no reason to interrupt whatever else is playing.
+    const { card, type, fields } = deck.notes[index]
+    if (card !== undefined && questionHasSound(deck.cardTypes[type], card, fields)) unlockSounds()
     setChosen(index)
   }
 

@@ -204,7 +204,7 @@ export function hugeListOfContents() {
 /**
  * The current export with the first note and its note type ("WR Basic", fields
  * Front and Back) made into the card a test needs. Each sound name is given a
- * copy of the test tone; "picture" replaces the test picture.
+ * copy of the test tone, unless it comes with its own bytes; "picture" replaces the test picture.
  */
 export function cardDeck({
   css = '',
@@ -212,7 +212,7 @@ export function cardDeck({
   answer = '{{FrontSide}}<hr id=answer>{{Back}}',
   front = 'word',
   back = 'meaning',
-  sounds = [] as string[],
+  sounds = [] as (string | [string, Uint8Array])[],
   deckName = undefined as string | undefined,
 } = {}) {
   const parts = partsOf('wr-modern.apkg')
@@ -220,7 +220,7 @@ export function cardDeck({
   const media = [
     ['wr-taberu.wav', tone],
     ['wr-taberu.png', unpack(parts['1'])],
-    ...sounds.map((name) => [name, tone] as const),
+    ...sounds.map((sound) => (typeof sound === 'string' ? [sound, tone] : sound)),
   ] as [string, Uint8Array][]
   const list = media.map(([name, bytes]) =>
     protobuf(1, Buffer.concat([protobuf(1, name), protobuf(2, bytes.length), protobuf(3, createHash('sha1').update(bytes).digest())])),
