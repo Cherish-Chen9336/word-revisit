@@ -114,7 +114,7 @@ export const mediaKind = (name: string) =>
  * only, so that a colour the deck gives the card reaches every part of it.
  */
 const BASE_CSS = [
-  `:where(.card) { background: white; color: #14171f; font-family: system-ui, -apple-system, 'Hiragino Sans', 'Noto Sans CJK JP', sans-serif; font-size: 20px; line-height: 1.5; text-align: center; padding: 24px; min-height: 100%; box-sizing: border-box; align-content: center }`,
+  `:where(.card) { background: white; color: #14171f; font-family: system-ui, -apple-system, 'Hiragino Sans', 'Noto Sans CJK JP', sans-serif; font-size: 20px; line-height: 1.5; text-align: center; padding: 24px; min-height: 100%; box-sizing: border-box; align-content: center; overflow-wrap: break-word }`,
   ':where(hr) { border: 0; border-top: 1px solid #e4e7ec; margin: 18px 0 }',
   ':where(rt) { font-size: 0.6em }',
   ':where(img) { max-width: 100%; border-radius: 8px }',

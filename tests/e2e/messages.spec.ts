@@ -14,19 +14,29 @@ const alert = (page: Page) => page.getByRole('alert')
 const close = (page: Page) => page.getByRole('button', { name: 'Close' })
 const replay = (page: Page) => page.getByRole('button', { name: 'Replay audio' })
 
-/** Whether the first line of the card's text is what a tap on it would reach. */
+/**
+ * Whether the start of the card's text is all inside the frame, and each of its
+ * lines is what a tap on it would reach. Line by line: where a text wraps depends
+ * on the computer's fonts.
+ */
 const firstLineClear = (page: Page) =>
   card(page).evaluate((root) => {
     const host = (root.getRootNode() as ShadowRoot).host
     const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT)
     const range = document.createRange()
     range.selectNodeContents(walker.nextNode()!)
-    const box = range.getBoundingClientRect()
     const clip = host.parentElement!.getBoundingClientRect()
+    const lines = [...range.getClientRects()]
     return (
-      box.top >= clip.top &&
-      box.bottom <= clip.bottom &&
-      [box.top + 2, box.bottom - 2].every((y) => document.elementFromPoint(box.x + box.width / 2, y) === host)
+      lines.length > 0 &&
+      lines.every(
+        (box) =>
+          box.left >= clip.left &&
+          box.right <= clip.right &&
+          box.top >= clip.top &&
+          box.bottom <= clip.bottom &&
+          [box.top + 2, box.bottom - 2].every((y) => document.elementFromPoint(box.left + box.width / 2, y) === host),
+      )
     )
   })
 
@@ -55,9 +65,12 @@ for (const [what, front] of [
     await page.setViewportSize(SIDEWAYS)
     await refuseSound(page)
     await page.goto('./')
-    await choose(page, await cardDeck({ css: starting, question: manyIssues, front: `${front}[sound:one.wav]`, sounds: ['one.wav'] }))
+    // The second field is empty: an unsupported filter still shows its field's text.
+    const made = { css: starting, question: manyIssues, front: `${front}[sound:one.wav]`, back: '', sounds: ['one.wav'] }
+    await choose(page, await cardDeck(made))
     await openNote(page)
-    await expect(card(page)).toContainText(what === 'a word' ? 'word' : 'line 40')
+    if (what === 'a word') await expect(card(page)).toHaveText('word')
+    else await expect(card(page)).toContainText('line 40')
     const issues = page.getByRole('button', { name: '12 issues' })
     expect(await apart(issues, frame(page))).toBe(true)
     expect(await firstLineClear(page)).toBe(true)
@@ -281,3 +294,15 @@ for (const [what, made] of [
     await expect(card(page).locator('[data-wr-headline]')).toHaveCount(0)
   })
 }
+
+test('a word wider than the card wraps instead of running off its side', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 })
+  await page.goto('./')
+  // No deck styling, so a headline; 40 wide letters are wider than this card in any font.
+  await choose(page, await cardDeck({ front: 'W'.repeat(40) }))
+  await openNote(page)
+  await expect(card(page)).toHaveText('W'.repeat(40))
+  await expect(card(page).locator('[data-wr-headline]')).toHaveCount(1)
+  expect(await frame(page).evaluate((element) => element.scrollWidth - element.clientWidth)).toBe(0)
+  expect(await firstLineClear(page)).toBe(true)
+})
